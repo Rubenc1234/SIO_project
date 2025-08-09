@@ -1,0 +1,84 @@
+- Adicionar User:
+
+Método: POST
+URL: http://localhost:5000/api/users/
+Body → JSON:
+
+{
+  "username": "joaosilva",
+  "email": "joao@example.com",
+  "password": "senha123",
+  "organization_id": "org-123abc",
+  "role": "user"
+}
+
+
+
+- Atualizar User:
+
+Método: PATCH
+URL: http://localhost:5000/api/users/user-XXXXXXXX
+
+Body → JSON:
+
+{
+  "username": "joaosilva_updated",
+  "email": "joao_updated@example.com",
+  "password": "novaSenha123",
+  "organization_id": "org-123abc",
+  "role": "admin"
+}
+
+
+
+-Deletar User:
+
+Método: DELETE
+URL: http://localhost:5000/api/users/user-XXXXXXXX
+
+
+
+- Adicionar Org:
+
+Método: POST
+URL: http://localhost:5000/api/organizations/
+Body → JSON:
+
+{"name": "Empresa A"}
+
+
+
+- Fazer Login:
+
+Método: POST
+URL: http://localhost:5000/api/auth/login
+Body → JSON:
+
+{
+  "email": "admin1@example.com",
+  "password": "addmminn123"
+}
+
+####### Usar TOKEN dps nos HEADERS das outras funcionalidades -> Authentication    Bearer <token>
+
+- Fazer refresh do token
+
+Método: POST
+URL: http://localhost:5000/api/auth/refresh
+Body → JSON:
+
+####### Usar TOKEN dps nos HEADERS das outras funcionalidades -> Authentication    Bearer <token>
+
+- Registar User:
+
+Método: POST
+URL: http://localhost:5000/api/auth/register
+Body → JSON:
+
+{
+  "username": "mariajoana",
+  "email": "maria@example.com",
+  "password": "senha123secreta",
+  "organization_id": "org-123abc",
+  "role": ""
+}

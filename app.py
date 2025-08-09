@@ -1,0 +1,46 @@
+'''
+python -m venv venv
+source venv/bin/activate  # Linux/macOS
+pip install flask flask_sqlalchemy flask_migrate bcrypt pyjwt cryptography
+pip install flask_restful
+pip install python-jose
+pip install flask-jwt-extended
+'''
+
+# app.py
+
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+from models import db, UserModel
+from flask_restful import Api, Resource, reqparse, fields, marshal_with, abort
+from routes.user import Users, User
+from routes.orgs import Organizations
+from routes.authentication import Login, Refresh, Register
+from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
+from config import SECRET_KEY
+
+app = Flask(__name__)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
+# app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+app.config["JWT_SECRET_KEY"] = SECRET_KEY
+jwt = JWTManager(app)
+
+
+db.init_app(app)
+api = Api(app)
+
+# endpoints
+api.add_resource(Users, '/api/users/')
+api.add_resource(User, '/api/users/<string:id>')
+api.add_resource(Organizations, '/api/organizations/')
+api.add_resource(Login, '/api/auth/login')
+api.add_resource(Refresh, '/api/auth/refresh')
+api.add_resource(Register, '/api/auth/register')
+
+@app.route('/')
+def home():
+    return '<h1> hello world </h1>'
+
+if __name__ == '__main__':
+    app.run(debug=True)
