@@ -6,8 +6,11 @@
 1º rodar create_db.py para criar DB
 
 2º criar dummy data (thunder Client)
-(dps usar script python para isso, etc..., com comandos, etc...)
+(dps usar script python para isso, etc..., com comandos, etc...) !!! -> necessario !!!
 
 importante:
 
-- dps de 'registar' se pode 'criar org', ele seria o seu 'admin' da org criada por ele
+- ok, ja tenho scripts +- preciso mais... para o resto das funcionalidades
+- rever tudo q sinto q falta algo, mas n sei o q -> challenge-response, e outra coisa... mmh, deve so testar tudo e deve tar tudo bem ig
+- dps ver roles 
+- dps ver acls

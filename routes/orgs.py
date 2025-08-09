@@ -2,7 +2,7 @@
 # routes/orgs.py
 
 from flask_restful import Resource, reqparse, fields, marshal_with, abort
-from models import db, OrganizationModel
+from models import db, OrganizationModel, UserModel, UserOrganizationRole
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 
 org_args = reqparse.RequestParser()
@@ -17,10 +17,15 @@ class Organizations(Resource):
     @jwt_required()
     @marshal_with(org_fields)
     def get(self):
-        current_user = get_jwt_identity()
-        print(f"User autenticado: {current_user}")
+        current_user_id = get_jwt_identity()
+        print(f"User autenticado: {current_user_id}")
 
-        return OrganizationModel.query.all()
+        user = UserModel.query.filter_by(id=current_user_id).first()
+        if not user:
+            abort(404, message="User not found")
+
+        orgs = [rel.organization for rel in user.organization_roles]
+        return orgs
     
     @jwt_required()
     @marshal_with(org_fields)
@@ -37,15 +42,57 @@ class Organizations(Resource):
         db.session.add(org)
         db.session.flush()  # Garante que o org.id está disponível antes do commit
         
-        # Atualiza o utilizador autenticado para ser admin dessa org
-        from models import UserModel
         user = UserModel.query.filter_by(id=current_user_id).first()
         if not user:
             abort(404, message="User not found")
-        
-        user.organization_id = org.id
-        user.role = "admin"
-        
+
+        # cria a relação com role admin
+        relation = UserOrganizationRole(user_id=user.id, organization_id=org.id, role="admin")
+        db.session.add(relation)
         db.session.commit()
         
         return org, 201
+
+
+add_member_args = reqparse.RequestParser()
+add_member_args.add_argument('user_id', type=str, required=True, help="User ID não pode estar vazio")
+add_member_args.add_argument('role', type=str, required=True, help="Role não pode estar vazia")
+
+class OrganizationMembers(Resource):
+    @jwt_required()
+    def post(self, org_id):
+        args = add_member_args.parse_args()
+
+        # Verifica se org existe
+        org = OrganizationModel.query.filter_by(id=org_id).first()
+        if not org:
+            abort(404, message="Organização não encontrada")
+
+        # Verifica se user existe
+        user = UserModel.query.filter_by(id=args['user_id']).first()
+        if not user:
+            abort(404, message="Utilizador não encontrado")
+
+        # Verifica se já é membro
+        existing_rel = UserOrganizationRole.query.filter_by(
+            user_id=user.id,
+            organization_id=org.id
+        ).first()
+        if existing_rel:
+            abort(409, message="Utilizador já é membro desta organização")
+
+        # Adiciona membro
+        new_rel = UserOrganizationRole(
+            user_id=user.id,
+            organization_id=org.id,
+            role=args['role']
+        )
+        db.session.add(new_rel)
+        db.session.commit()
+
+        return {
+            "message": f"Utilizador {user.username} adicionado à organização {org.name} como {args['role']}",
+            "user_id": user.id,
+            "organization_id": org.id,
+            "role": args['role']
+        }, 201

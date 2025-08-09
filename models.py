@@ -7,27 +7,41 @@ import uuid
 
 db = SQLAlchemy()
 
+class UserOrganizationRole(db.Model):
+    __tablename__ = 'user_organization_roles'
+
+    user_id = db.Column(db.String, db.ForeignKey('users.id'), primary_key=True)
+    organization_id = db.Column(db.String, db.ForeignKey('organizations.id'), primary_key=True)
+    role = db.Column(db.String(20), nullable=False)
+
+    user = db.relationship('UserModel', back_populates='organization_roles')
+    organization = db.relationship('OrganizationModel', back_populates='user_roles')
+
 class UserModel(db.Model):
     __tablename__ = 'users'
-    
+
     id = db.Column(db.String, primary_key=True, default=lambda: f"user-{uuid.uuid4().hex[:8]}")
     username = db.Column(db.String(64), nullable=False, unique=True)
     email = db.Column(db.String(120), nullable=False, unique=True)
     password_hash = db.Column(db.String(128), nullable=False)
-    role = db.Column(db.String(20), nullable=True)  # pode ser null da 1a vez
-    organization_id = db.Column(db.String, db.ForeignKey('organizations.id'), nullable=False)
     
-    organization = db.relationship('OrganizationModel', backref='users')
+    organization_roles = db.relationship(
+        'UserOrganizationRole',
+        back_populates='user',
+        cascade='all, delete-orphan',
+        passive_deletes=True
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
     
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
-
-    def __repr__(self):
-        return f"User(username = {self.username}, email = {self.email})"
-
+    
+    @property
+    def organization_ids(self):
+        # retorna lista de org ids
+        return [role.organization_id for role in self.organization_roles]
 
 class OrganizationModel(db.Model):
     __tablename__ = 'organizations'
@@ -35,4 +49,5 @@ class OrganizationModel(db.Model):
     id = db.Column(db.String, primary_key=True, default=lambda: f"org-{uuid.uuid4().hex[:8]}")
     name = db.Column(db.String(100), unique=True, nullable=False)
 
-    # Relacionamentos reversos automáticos com `backref` em User
+    user_roles = db.relationship('UserOrganizationRole', back_populates='organization')
+

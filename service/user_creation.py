@@ -1,9 +1,9 @@
 # service/user_creation.py.py
-from models import db, UserModel
+from models import db, UserModel, UserOrganizationRole
 from utils.validators import validate_email, password_strength
 from flask_restful import abort
 
-def create_user(username, email, password, organization_id, role=None):
+def create_user(username, email, password, organization_id=None, role=None):
     if not validate_email(email):
         abort(400, message="Email inválido")
 
@@ -16,14 +16,14 @@ def create_user(username, email, password, organization_id, role=None):
     if UserModel.query.filter_by(email=email).first():
         abort(409, message="Email já existe")
 
-    user = UserModel(
-        username=username,
-        email=email,
-        organization_id=organization_id,
-        role=role
-    )
+    user = UserModel(username=username, email=email)
     user.set_password(password)
-
     db.session.add(user)
+    db.session.flush()  # para garantir user.id
+
+    if organization_id != None:
+        relation = UserOrganizationRole(user_id=user.id, organization_id=organization_id, role=role or 'None')
+        db.session.add(relation)
     db.session.commit()
+
     return user

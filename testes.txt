@@ -61,6 +61,8 @@ Body → JSON:
 
 ####### Usar TOKEN dps nos HEADERS das outras funcionalidades -> Authentication    Bearer <token>
 
+
+
 - Fazer refresh do token
 
 Método: POST
@@ -68,6 +70,8 @@ URL: http://localhost:5000/api/auth/refresh
 Body → JSON:
 
 ####### Usar TOKEN dps nos HEADERS das outras funcionalidades -> Authentication    Bearer <token>
+
+
 
 - Registar User:
 
@@ -78,7 +82,5 @@ Body → JSON:
 {
   "username": "mariajoana",
   "email": "maria@example.com",
-  "password": "senha123secreta",
-  "organization_id": "org-123abc",
-  "role": ""
+  "password": "senha123secreta"
 }
