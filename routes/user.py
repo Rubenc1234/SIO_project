@@ -87,37 +87,44 @@ class User(Resource):
     @jwt_required()
     def patch(self, id):
         current_user_id = get_jwt_identity()
+        claims = get_jwt()
 
-        if current_user_id != id:
-            abort(403, "Só podes editar o teu próprio perfil")
-        
-        args = user_update_args.parse_args()
         user = UserModel.query.filter_by(id=id).first()
         if not user:
             abort(404, "User not found")
-        
+
+        # Verifica se é o próprio ou admin na org de destino
+        is_self = current_user_id == id
+        is_admin = any(
+            role.role == "admin" and role.organization_id in user.organization_ids
+            for role in UserModel.query.get(current_user_id).organization_roles
+        )
+
+        if not (is_self or is_admin):
+            abort(403, "Sem permissão para editar este utilizador")
+
+        args = user_update_args.parse_args()
+
         if args["username"] and args["username"] != user.username:
             if UserModel.query.filter_by(username=args["username"]).first():
                 abort(409, message="Username já existe")
             user.username = args["username"]
-        
+
         if args["email"] and args["email"] != user.email:
             if UserModel.query.filter_by(email=args["email"]).first():
                 abort(409, message="Email já existe")
             user.email = args["email"]
 
-        # Remover update direto de role e organization_id, pois não existem mais aqui
-        # criar endpoint específico para isso...
-
         if args["password"]:
             if not password_strength(args["password"]):
                 return {"message": "A senha deve ter pelo menos 8 caracteres e conter pelo menos 1 número."}, 400
             user.set_password(args["password"])
-        
+
         db.session.commit()
+
         from flask_restful import marshal
         return marshal(user, userFields), 200
-    
+
     @jwt_required()
     @marshal_with(userFields)
     def delete(self, id):

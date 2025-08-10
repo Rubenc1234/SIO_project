@@ -81,6 +81,36 @@ def clean_db():
         db.session.commit()
 
 
+def refresh_token(refresh_token):
+    resp = requests.post(
+        f"{BASE_URL}/auth/refresh",
+        headers={"Authorization": f"Bearer {refresh_token}"}
+    )
+    print(f"Refresh token: {resp.status_code} {resp.json()}")
+    if resp.status_code == 200:
+        return resp.json()["Access_token"]
+    return None
+
+
+def update_user(user_id, data, token):
+    resp = requests.patch(
+        f"{BASE_URL}/users/{user_id}",
+        json=data,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Update user '{user_id}': {resp.status_code} {resp.json()}")
+    return resp
+
+
+def delete_user(user_id, token):
+    resp = requests.delete(
+        f"{BASE_URL}/users/{user_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Delete user '{user_id}': {resp.status_code} {resp.json()}")
+    return resp
+
+
 if __name__ == "__main__":
     with app.app_context():
         clean_db()
@@ -106,3 +136,33 @@ if __name__ == "__main__":
 
     print_step("6. user2 adds user3 to org2 as editor")
     add_user_to_org("user3", "user3@example.com", pwd, org2_id, "editor", token2)
+
+    print_step("7. Test refresh token, update and delete user2")
+
+    # 1 - Login novamente com user2 para ter tokens frescos
+    resp_login = requests.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": "user2@example.com", "password": pwd}
+    )
+    tokens_user2 = resp_login.json()
+    old_access = tokens_user2["Access_token"]
+    refresh_tkn = tokens_user2["Refresh_token"]
+
+    # 2 - Refresh token -> obter novo access
+    new_access = refresh_token(refresh_tkn)
+
+    # 3 - Update user2 com novo token (deve funcionar)
+    update_user(user2_id, {"username": "user2_updated"}, new_access)
+
+    # 4 - user1 (admin da org) tenta atualizar user2 - deve funcionar
+    resp_login_user1 = requests.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": "user1@example.com", "password": pwd}
+    )
+    token_user1 = resp_login_user1.json()["Access_token"]
+
+    # 4.5 - user1 (admin da org) tenta atualizar user2 - deve funcionar
+    update_user(user2_id, {"username": "user2_updated_by_admin"}, token_user1)
+
+    # 5 - Delete user2 com token novo
+    # delete_user(user2_id, new_access)

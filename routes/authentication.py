@@ -91,7 +91,6 @@ class Refresh(Resource):
 
         new_access_token = generate_token(
             identity=current_user_id,
-            extra_data={"organization_id": claims["organization_id"]},
             expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         )
 
