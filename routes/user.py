@@ -7,6 +7,8 @@ from utils.validators import validate_email, password_strength
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from service.user_creation import create_user
 from sqlalchemy.orm import joinedload
+from flask import request
+from utils.validators import get_user_role_in_org
 
 user_args = reqparse.RequestParser()
 user_args.add_argument('username', type=str, required=True, help='Username cannot be empty')
@@ -29,27 +31,31 @@ userFields = {
 class Users(Resource):
     @jwt_required()
     def get(self):
-        claims = get_jwt()
-        current_org_id = claims.get("organization_id")
-        if not current_org_id:
-            return {"message": "Organização não informada no token"}, 400
+        current_user_id = get_jwt_identity()
+        org_id = request.args.get('organization_id')
+        if not org_id:
+            return {"message": "Parâmetro 'organization_id' obrigatório"}, 400
 
-        # Buscar todos users que pertencem a essa org:
+        # Verifica se user tem papel nessa org
+        role = get_user_role_in_org(current_user_id, org_id)
+        if not role:
+            return {"message": "User não pertence à organização informada"}, 403
+        
+        if role != "admin":
+            abort(403, description="Apenas admins podem listar users desta organização")
+        
         users = (
             UserModel.query
             .join(UserOrganizationRole)
-            .filter(UserOrganizationRole.organization_id == current_org_id)
+            .filter(UserOrganizationRole.organization_id == org_id)
             .all()
         )
 
-        # Montar lista simples para responder:
-        result = []
-        for user in users:
-            result.append({
-                "id": user.id,
-                "username": user.username,
-                "organization_id": current_org_id
-            })
+        result = [{
+            "id": u.id,
+            "username": u.username,
+            "organization_id": org_id
+        } for u in users]
 
         return result, 200
     
@@ -57,6 +63,20 @@ class Users(Resource):
     @marshal_with(userFields)
     def post(self):
         args = user_args.parse_args()
+
+        current_user_id = get_jwt_identity()
+        org_id = args["organization_id"]
+        if not org_id:
+            return {"message": "Parâmetro 'organization_id' obrigatório"}, 400
+
+        # Verifica se user tem papel nessa org
+        role = get_user_role_in_org(current_user_id, org_id)
+        if not role:
+            return {"message": "User não pertence à organização informada"}, 403
+        
+        if role != "admin":
+            abort(403, description="Apenas admins podem listar users desta organização")
+
         user = create_user(
             username=args["username"],
             email=args["email"],
@@ -76,77 +96,99 @@ class User(Resource):
         if not user:
             abort(404, "User not found")
         
-        # Validar se current_user pode ver este user
-        # Exemplo: permitir só se for o próprio user ou estiver na mesma organização
-        # Aqui só estou a permitir o próprio user
-        if current_user_id != id:
-            abort(403, "Acesso negado")
+        # Obter IDs das orgs do user buscado
+        user_org_ids = [role.organization_id for role in UserOrganizationRole.query.filter_by(user_id=id).all()]
+
+        # Obter orgs onde o user atual é admin
+        admin_roles = UserOrganizationRole.query.filter_by(user_id=current_user_id, role='admin').all()
+        admin_org_ids = [role.organization_id for role in admin_roles]
+
+        # Se o usuário atual não for o próprio user E não for admin em nenhuma org do user buscado
+        if current_user_id != id and not set(user_org_ids).intersection(admin_org_ids):
+            abort(403, description="Acesso negado")
 
         return user
     
     @jwt_required()
     def patch(self, id):
         current_user_id = get_jwt_identity()
-        claims = get_jwt()
 
-        user = UserModel.query.filter_by(id=id).first()
-        if not user:
-            abort(404, "User not found")
+        try:
+            user = UserModel.query.filter_by(id=id).first()
+            if not user:
+                return {"message": "Utilizador não encontrado."}, 404
 
-        # Verifica se é o próprio ou admin na org de destino
-        is_self = current_user_id == id
-        is_admin = any(
-            role.role == "admin" and role.organization_id in user.organization_ids
-            for role in UserModel.query.get(current_user_id).organization_roles
-        )
+            # Verifica permissão
+            is_self = current_user_id == id
+            is_admin = any(
+                role.role == "admin" and role.organization_id in user.organization_ids
+                for role in UserModel.query.get(current_user_id).organization_roles
+            )
 
-        if not (is_self or is_admin):
-            abort(403, "Sem permissão para editar este utilizador")
+            if not (is_self or is_admin):
+                return {"message": "Sem permissão para editar este utilizador."}, 403
 
-        args = user_update_args.parse_args()
+            args = user_update_args.parse_args()
 
-        if args["username"] and args["username"] != user.username:
-            if UserModel.query.filter_by(username=args["username"]).first():
-                abort(409, message="Username já existe")
-            user.username = args["username"]
+            if args["username"] and args["username"] != user.username:
+                if UserModel.query.filter_by(username=args["username"]).first():
+                    return {"message": "Username já existe."}, 409
+                user.username = args["username"]
 
-        if args["email"] and args["email"] != user.email:
-            if UserModel.query.filter_by(email=args["email"]).first():
-                abort(409, message="Email já existe")
-            user.email = args["email"]
+            if args["email"] and args["email"] != user.email:
+                if UserModel.query.filter_by(email=args["email"]).first():
+                    return {"message": "Email já existe."}, 409
+                user.email = args["email"]
 
-        if args["password"]:
-            if not password_strength(args["password"]):
-                return {"message": "A senha deve ter pelo menos 8 caracteres e conter pelo menos 1 número."}, 400
-            user.set_password(args["password"])
+            if args["password"]:
+                if not password_strength(args["password"]):
+                    return {"message": "A senha deve ter pelo menos 8 caracteres e conter pelo menos 1 número."}, 400
+                user.set_password(args["password"])
 
-        db.session.commit()
+            db.session.commit()
 
-        from flask_restful import marshal
-        return marshal(user, userFields), 200
+            from flask_restful import marshal
+            return marshal(user, userFields), 200
+        
+        except Exception:
+            return {"message": "Erro interno no servidor."}, 500
 
     @jwt_required()
     @marshal_with(userFields)
     def delete(self, id):
         current_user_id = get_jwt_identity()
 
-        # Apenas admin ou próprio user pode apagar - implementar validação
-        if current_user_id != id:
-            abort(403, "Só podes apagar o teu próprio 'perfil'")
+        try:
+            # Obter IDs das orgs do user buscado
+            user_org_ids = [role.organization_id for role in UserOrganizationRole.query.filter_by(user_id=id).all()]
 
-        user = UserModel.query.options(joinedload(UserModel.organization_roles)).filter_by(id=id).first()
-        if not user:
-            abort(404, "User not found")
+            # Obter orgs onde o user atual é admin
+            admin_roles = UserOrganizationRole.query.filter_by(user_id=current_user_id, role='admin').all()
+            admin_org_ids = [role.organization_id for role in admin_roles]
 
-        db.session.delete(user)
-        db.session.commit()
+            if current_user_id != id and not set(user_org_ids).intersection(admin_org_ids):
+                # Mensagem de erro personalizada e clara
+                return {"message": "Não tens permissão para apagar este utilizador."}, 403
 
-        return {"message": "User deleted", "id": id}, 200
+            user = UserModel.query.options(joinedload(UserModel.organization_roles)).filter_by(id=id).first()
+            if not user:
+                return {"message": "Utilizador não encontrado."}, 404
+
+            db.session.delete(user)
+            db.session.commit()
+
+            return {"message": "Utilizador apagado com sucesso.", "id": id}, 200
+        
+        except Exception as e:
+            # Captura erros inesperados para não mostrar stack trace enorme
+            return {"message": "Erro interno no servidor."}, 500
     
 
 class UserRoles(Resource):
     @jwt_required()
     def get(self, id):
+        current_user_id = get_jwt_identity()
+
         user = (
             UserModel.query
             .options(joinedload(UserModel.organization_roles).joinedload(UserOrganizationRole.organization))
@@ -155,6 +197,20 @@ class UserRoles(Resource):
         )
         if not user:
             abort(404, "User not found")
+        
+        # Obtem org_ids do user alvo
+        user_org_ids = [role.organization_id for role in user.organization_roles]
+
+        # Obtem roles do user atual que sejam admin em qualquer org do user alvo
+        admin_roles = UserOrganizationRole.query.filter(
+            UserOrganizationRole.user_id == current_user_id,
+            UserOrganizationRole.role == 'admin',
+            UserOrganizationRole.organization_id.in_(user_org_ids)
+        ).all()
+
+        if current_user_id != id and not admin_roles:
+            abort(403, "Apenas admins e próprio user podem ver os papéis do user")
+
 
         roles_info = [
             {

@@ -1,0 +1,226 @@
+import requests
+from models import db
+from app import app
+
+BASE_URL = "http://127.0.0.1:5000/api"
+HEADERS = {"Content-Type": "application/json"}
+
+
+def print_step(title):
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60)
+
+
+# --------------------------
+# AUTHENTICATION FUNCTIONS
+# --------------------------
+
+def register_user(username, email, password):
+    resp = requests.post(
+        f"{BASE_URL}/auth/register",
+        json={"username": username, "email": email, "password": password}
+    )
+    print(f"Register '{username}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def login(email, password):
+    resp = requests.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": email, "password": password}
+    )
+    print(f"Login '{email}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()["Access_token"], resp.json()["Refresh_token"]
+    return None, None
+
+
+def refresh_access_token(refresh_token):
+    resp = requests.post(
+        f"{BASE_URL}/auth/refresh",
+        headers={"Authorization": f"Bearer {refresh_token}"}
+    )
+    print(f"Refresh token: {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()["Access_token"]
+    return None
+
+
+# --------------------------
+# ORGANIZATION FUNCTIONS
+# --------------------------
+
+def create_org(name, token):
+    resp = requests.post(
+        f"{BASE_URL}/organizations/",
+        json={"name": name},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Create org '{name}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def get_orgs(token):
+    resp = requests.get(
+        f"{BASE_URL}/organizations/",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Get orgs: {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()
+    return None
+
+
+def add_existing_user_to_org(user_id, organization_id, role, token):
+    resp = requests.post(
+        f"{BASE_URL}/organizations/{organization_id}/members",
+        json={"user_id": user_id, "role": role},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Add existing user '{user_id}' to org '{organization_id}' as '{role}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 201
+
+
+# --------------------------
+# USER MANAGEMENT FUNCTIONS
+# --------------------------
+
+def add_user_to_org(username, email, password, organization_id, role, token):
+    resp = requests.post(
+        f"{BASE_URL}/users/",
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+            "organization_id": organization_id,
+            "role": role
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Add new user '{username}' as '{role}' in org '{organization_id}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def get_users(organization_id, token):
+    resp = requests.get(
+        f"{BASE_URL}/users",
+        params={"organization_id": organization_id},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Get users in org '{organization_id}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()
+    return None
+
+
+def update_user(user_id, data, token):
+    resp = requests.patch(
+        f"{BASE_URL}/users/{user_id}",
+        json=data,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Update user '{user_id}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 200
+
+
+def delete_user(user_id, token):
+    resp = requests.delete(
+        f"{BASE_URL}/users/{user_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Delete user '{user_id}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 200
+
+
+# --------------------------
+# UTILS
+# --------------------------
+
+def clean_db():
+    with app.app_context():
+        meta = db.metadata
+        for table in reversed(meta.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+    print("Database cleaned")
+
+
+# --------------------------
+# MAIN TEST FLOW
+# --------------------------
+
+if __name__ == "__main__":
+    with app.app_context():
+        clean_db()
+
+    pwd = "Pass1234"
+
+    print_step("1. Register two users")
+    user1_id = register_user("user1", "user1@example.com", pwd)
+    user2_id = register_user("user2", "user2@example.com", pwd)
+    # Trying to register same user (should fail)
+    register_user("user1", "user1@example.com", pwd)
+    # Trying to register user with invalid email (should fail)
+    register_user("user3", "user3mail.com", pwd)
+
+    print_step("2. Login users")
+    token1, refresh1 = login("user1@example.com", pwd)
+    token2, refresh2 = login("user2@example.com", pwd)
+    # Login with wrong password (should fail)
+    login("user1@example.com", "wrongpass")
+
+    print_step("3. user1 creates organization 'Org1'")
+    org1_id = create_org("Org1", token1)
+    # Duplicate org name (should fail)
+    create_org("Org1", token1)
+
+    print_step("4. user2 creates organization 'Org2'")
+    org2_id = create_org("Org2", token2)
+
+    print_step("5. List organizations user1 belongs to")
+    get_orgs(token1)
+
+    print_step("6. user1 adds user2 to Org1 as viewer")
+    add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
+    # Adding again (should fail)
+    add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
+
+    #print("Teste de apagar org com users: passou (não permitiu apagar)")
+
+    print_step("7. user2 adds a new user3 to Org2 as editor")
+    user3_id = add_user_to_org("user3", "user3@example.com", pwd, org2_id, "editor", token2)
+
+    print_step("8. Get users of Org1 and Org2")
+    get_users(org1_id, token1)
+    get_users(org2_id, token2)
+
+    print_step("9. Refresh user2's access token")
+    new_token2 = refresh_access_token(refresh2)
+
+    print_step("10. Update user2's username using old token (should work if token valid)")
+    update_user(user2_id, {"username": "user2_updated"}, token2)
+
+    print_step("11. Update user2's username using refreshed token")
+    update_user(user2_id, {"username": "user2_updated_again"}, new_token2)
+
+    # falha por causa de n ser admin dele
+    print_step("12. Update user3's username using user1's token (admin of Org1) — should fail")
+    update_user(user3_id, {"username": "user3_updated_by_user1"}, token1)
+
+    # admin user2 apaga user3
+    print_step("13. Delete user3 using user2's token (passes bc user2 is admin of Org2)")
+    delete_user(user3_id, token2)
+
+    # falha por nao ser admin dele
+    print_step("14. Delete user3 using user1's token (shohuld fail if not admin of Org2)")
+    delete_user(user3_id, token1)
+
+    print_step("15. Final users in Org2")
+    get_users(org2_id, token2)

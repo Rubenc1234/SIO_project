@@ -32,7 +32,7 @@ class Login(Resource):
         '''org_id = args['organization_id']
         org_role = next((role for role in user.organization_roles if role.organization_id == org_id), None)
         if not org_role:
-            return {"message": "Usuário não pertence à organização informada"}, 403'''
+            return {"message": "User não pertence à organização informada"}, 403'''
 
         '''
         token = generate_token({

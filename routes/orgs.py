@@ -63,10 +63,22 @@ class OrganizationMembers(Resource):
     def post(self, org_id):
         args = add_member_args.parse_args()
 
+        current_user_id = get_jwt_identity()
+
+
         # Verifica se org existe
         org = OrganizationModel.query.filter_by(id=org_id).first()
         if not org:
             abort(404, message="Organização não encontrada")
+
+        # Verifica se user autenticado tem permissão
+        user_role_rel = UserOrganizationRole.query.filter_by(
+            user_id=current_user_id,
+            organization_id=org_id
+        ).first()
+
+        if user_role_rel.role != "admin":
+            abort(403, message="Não tens permissão para adicionar membros")
 
         # Verifica se user existe
         user = UserModel.query.filter_by(id=args['user_id']).first()

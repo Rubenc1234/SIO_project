@@ -30,15 +30,20 @@ jwt = JWTManager(app)
 db.init_app(app)
 api = Api(app)
 
-# endpoints
+# endpoints (devia organizar isto ...)
+# user.py
 api.add_resource(Users, '/api/users/')
 api.add_resource(User, '/api/users/<string:id>')
+api.add_resource(UserRoles, "/api/users/<string:id>/roles")
+
+# Orgs.py
 api.add_resource(Organizations, '/api/organizations/')
+api.add_resource(OrganizationMembers, '/api/organizations/<string:org_id>/members')
+
+# authentication.py
 api.add_resource(Login, '/api/auth/login')
 api.add_resource(Refresh, '/api/auth/refresh')
 api.add_resource(Register, '/api/auth/register')
-api.add_resource(UserRoles, "/api/users/<string:id>/roles")
-api.add_resource(OrganizationMembers, '/api/organizations/<string:org_id>/members')
 
 
 @app.route('/')

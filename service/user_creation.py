@@ -2,8 +2,9 @@
 from models import db, UserModel, UserOrganizationRole
 from utils.validators import validate_email, password_strength
 from flask_restful import abort
+from config import VALID_ROLES
 
-def create_user(username, email, password, organization_id=None, role=None):
+def create_user(username, email, password, role=None, organization_id=None):
     if not validate_email(email):
         abort(400, message="Email inválido")
 
@@ -15,6 +16,10 @@ def create_user(username, email, password, organization_id=None, role=None):
 
     if UserModel.query.filter_by(email=email).first():
         abort(409, message="Email já existe")
+
+    if role != None:
+        if role not in VALID_ROLES:
+            abort(400, "Role inválido. Deve ser admin, editor ou viewer.")
 
     user = UserModel(username=username, email=email)
     user.set_password(password)
