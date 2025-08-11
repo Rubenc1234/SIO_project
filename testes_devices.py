@@ -1,0 +1,371 @@
+import hashlib
+import requests
+from models import db
+from app import app
+
+BASE_URL = "http://127.0.0.1:5000/api"
+HEADERS = {"Content-Type": "application/json"}
+
+
+def print_step(title):
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60)
+
+
+# --------------------------
+# AUTHENTICATION FUNCTIONS
+# --------------------------
+
+def register_user(username, email, password):
+    resp = requests.post(
+        f"{BASE_URL}/auth/register",
+        json={"username": username, "email": email, "password": password}
+    )
+    print(f"Register '{username}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def login(email, password):
+    # 1. Pede o nonce
+    resp = requests.post(
+        f"{BASE_URL}/auth/challenge",
+        json={"email": email}
+    )
+    if resp.status_code != 200:
+        print(f"Login challenge failed for {email}: {resp.status_code} - {resp.text}")
+        return None, None
+    nonce = resp.json()["nonce"]
+
+    # 2. Calcula o hash
+    password_sha256 = hashlib.sha256(password.encode()).hexdigest()
+    temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
+
+    # 3. Faz login
+    resp = requests.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": email, "nonce": nonce, "password_hash": temp_hash}
+    )
+    print(f"Login '{email}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()["Access_token"], resp.json()["Refresh_token"]
+    return None, None
+
+
+def refresh_access_token(refresh_token):
+    resp = requests.post(
+        f"{BASE_URL}/auth/refresh",
+        headers={"Authorization": f"Bearer {refresh_token}"}
+    )
+    print(f"Refresh token: {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()["Access_token"]
+    return None
+
+
+# --------------------------
+# ORGANIZATION FUNCTIONS
+# --------------------------
+
+def create_org(name, token):
+    resp = requests.post(
+        f"{BASE_URL}/organizations/",
+        json={"name": name},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Create org '{name}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def get_orgs(token):
+    resp = requests.get(
+        f"{BASE_URL}/organizations/",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Get orgs: {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()
+    return None
+
+
+def add_existing_user_to_org(user_id, organization_id, role, token):
+    resp = requests.post(
+        f"{BASE_URL}/organizations/{organization_id}/members",
+        json={"user_id": user_id, "role": role},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Add existing user '{user_id}' to org '{organization_id}' as '{role}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 201
+
+
+# --------------------------
+# DEvices Function
+# --------------------------
+
+def test_create_device(org_id, token):
+    print("Teste criação de device válido")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": "MySecretKey123"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 201
+
+    device_id = resp.json().get("device_id")
+    if not device_id:
+        raise Exception("device_id não retornado na criação do device")
+    print(f"Device criado com ID: {device_id}")
+
+    print("Teste criação de device com device_key vazio (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": ""},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 400
+
+    print("Teste criação de device com device_key inválido (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": "!!??"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 400
+
+    print("Teste criação de device duplicado (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": "MySecretKey123"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 409
+
+    return device_id
+
+def test_list_devices(org_id, token):
+    print("Teste listar devices válidos")
+    resp = requests.get(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+def test_get_device(org_id, token, device_id):
+    print("Teste obter device existente")
+    resp = requests.get(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+    print("Teste obter device inexistente (deve falhar)")
+    resp = requests.get(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
+def test_update_device(org_id, token, device_id):
+    print("Teste atualizar device com device_key válido")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
+        json={"device_key": "NewSecretKey123456"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+    print("Teste atualizar device com device_key inválido (deve falhar)")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
+        json={"device_key": "badkey"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 400
+
+    # Cria um segundo device com outra chave
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": "AnotherSecretKey999"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert resp.status_code == 201
+    device2_id = resp.json().get("device_id")
+
+    # Agora tenta atualizar o device2 para a chave do primeiro device (deve dar 409)
+    print("Teste atualizar device para device_key já existente (deve falhar)")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/{device2_id}",
+        json={"device_key": "NewSecretKey123456"},  # chave já usada pelo device1
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 409
+
+    print("Teste atualizar device inexistente (deve falhar)")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
+        json={"device_key": "NewSecretKey123456"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
+def test_delete_device(org_id, token, device_id):
+    print("Teste deletar device existente")
+    resp = requests.delete(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+    print("Teste deletar device inexistente (deve falhar)")
+    resp = requests.delete(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
+# --------------------------
+# USER MANAGEMENT FUNCTIONS
+# --------------------------
+
+def add_user_to_org(username, email, password, organization_id, role, token):
+    resp = requests.post(
+        f"{BASE_URL}/users/",
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+            "organization_id": organization_id,
+            "role": role
+        },
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Add new user '{username}' as '{role}' in org '{organization_id}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 201:
+        return resp.json().get("id")
+    return None
+
+
+def get_users(organization_id, token):
+    resp = requests.get(
+        f"{BASE_URL}/users",
+        params={"organization_id": organization_id},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Get users in org '{organization_id}': {resp.status_code} - {resp.text}")
+    if resp.status_code == 200:
+        return resp.json()
+    return None
+
+
+def update_user(user_id, data, token):
+    resp = requests.patch(
+        f"{BASE_URL}/users/{user_id}",
+        json=data,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Update user '{user_id}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 200
+
+
+def delete_user(user_id, token):
+    resp = requests.delete(
+        f"{BASE_URL}/users/{user_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Delete user '{user_id}': {resp.status_code} - {resp.text}")
+    return resp.status_code == 200
+
+
+# --------------------------
+# UTILS
+# --------------------------
+
+def clean_db():
+    with app.app_context():
+        meta = db.metadata
+        for table in reversed(meta.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+    print("Database cleaned")
+
+
+# --------------------------
+# MAIN TEST FLOW
+# --------------------------
+
+if __name__ == "__main__":
+    with app.app_context():
+        clean_db()
+
+    pwd = "Pass1234"
+
+    print_step("1. Register two users")
+    user1_id = register_user("user1", "user1@example.com", pwd)
+    user2_id = register_user("user2", "user2@example.com", pwd)
+    # Trying to register same user (should fail)
+    #print("SHOUL FAIL: (same user)\n")
+    #register_user("user1", "user1@example.com", pwd)
+    # Trying to register user with invalid email (should fail)
+    #print("SHOUL FAIL: (mail invalido)\n")
+    #register_user("user3", "user3mail.com", pwd)
+
+    print_step("2. Login users")
+    token1, refresh1 = login("user1@example.com", pwd)
+    token2, refresh2 = login("user2@example.com", pwd)
+    # Login with wrong password (should fail)
+    #print("SHOUL FAIL: (pass errada)\n")
+    #login("user1@example.com", "wrongpass")
+
+    print_step("3. user1 creates organization 'Org1'")
+    org1_id = create_org("Org1", token1)
+    # Duplicate org name (should fail)
+    #print("SHOUL FAIL: (Org já existe)\n")
+    #create_org("Org1", token1)
+
+    print_step("4. user2 creates organization 'Org2'")
+    org2_id = create_org("Org2", token2)
+
+    #print_step("5. List organizations user1 belongs to")
+    #get_orgs(token1)
+
+    print_step("5. user1 adds user2 to Org1 as viewer")
+    add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
+    # Adding again (should fail)
+    #print("SHOUL FAIL: (Voltar a adicionar o mesmo user)\n")
+    #add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
+
+    #print("Teste de apagar org com users: passou (não permitiu apagar)")
+
+    print_step("6. user2 adds a new user3 to Org2 as editor")
+    user3_id = add_user_to_org("user3", "user3@example.com", pwd, org2_id, "editor", token2)
+
+    print_step("7.DEVICES !!!")
+    print_step("7.2 creation")
+    device_id = test_create_device(org1_id, token1)
+
+    print_step("7.4 list & get devices")
+    test_list_devices(org1_id, token1)
+    test_get_device(org1_id, token1, device_id)
+
+    print_step("7.6 update devices")
+    test_update_device(org1_id, token1, device_id)
+
+    print_step("7.6 delete devices")
+    test_delete_device(org1_id, token1, device_id)

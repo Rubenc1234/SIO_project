@@ -50,3 +50,6 @@ def cleanup_nonces():
     expired = [email for email, (nonce, ts) in NONCES.items() if now - ts > NONCE_EXPIRY]
     for email in expired:
         del NONCES[email]
+
+def validate_device_key(key):
+    return isinstance(key, str) and len(key) >= 10

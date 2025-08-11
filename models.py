@@ -1,6 +1,7 @@
 # Tabelas SQLAlchemy
 # models.py
 
+from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 import uuid
@@ -54,3 +55,27 @@ class OrganizationModel(db.Model):
 
     user_roles = db.relationship('UserOrganizationRole', back_populates='organization')
 
+class DeviceModel(db.Model):
+    __tablename__ = "groups"
+    
+    id = db.Column(db.String, primary_key=True, default=lambda: f"dev-{uuid.uuid4().hex[:8]}")
+    device_key_hash = db.Column(db.String)  # hash da chave secreta (device_key)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    org_id = db.Column(db.String, db.ForeignKey("organizations.id"))
+    group_id = db.Column(db.String, db.ForeignKey("groups.id"), nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "org_id": self.org_id,
+            "group_id": self.group_id,
+            "created_at": self.created_at.isoformat()
+        }
+
+
+class GroupModel(db.Model):
+    id = db.Column(db.String, primary_key=True, default=lambda: f"group-{uuid.uuid4().hex[:8]}")
+    name = db.Column(db.String)
+
+    org_id = db.Column(db.String, db.ForeignKey("organizations.id"))
