@@ -15,9 +15,10 @@ from models import db, UserModel
 from flask_restful import Api, Resource, reqparse, fields, marshal_with, abort
 from routes.user import Users, User, UserRoles
 from routes.orgs import Organizations, OrganizationMembers
-from routes.authentication import Login, Refresh, Register
+from routes.authentication import Login, Refresh, Register, Challenge
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 from config import SECRET_KEY
+
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
@@ -44,6 +45,7 @@ api.add_resource(OrganizationMembers, '/api/organizations/<string:org_id>/member
 api.add_resource(Login, '/api/auth/login')
 api.add_resource(Refresh, '/api/auth/refresh')
 api.add_resource(Register, '/api/auth/register')
+api.add_resource(Challenge, '/api/auth/challenge')
 
 
 @app.route('/')

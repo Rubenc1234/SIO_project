@@ -2,6 +2,7 @@
 # utils/validators.py
 
 import re
+import time
 
 def validate_email(email: str) -> bool:
     regex = r'^[\w\.-]+@[\w\.-]+\.\w+$'
@@ -25,3 +26,27 @@ def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
     if role:
         return role.role
     return None
+
+from config import MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
+
+def is_rate_limited(email):
+    # tempo em 's'
+    now = time.time()
+    # Obtem tentativas se o email já as tiver, senao cria uma lista vazia
+    attempts = LOGIN_ATTEMPTS.get(email, [])
+    # filtra as mais recentes (60s) e Remove as antigas
+    attempts = [t for t in attempts if now - t < ATTEMPT_WINDOW]
+    # Verifica se deve bloquear
+    if len(attempts) >= MAX_ATTEMPTS:
+        return True
+    attempts.append(now)
+    LOGIN_ATTEMPTS[email] = attempts
+    return False
+
+
+def cleanup_nonces():
+    now = time.time()
+    # lista de expirados e dps remove do dic
+    expired = [email for email, (nonce, ts) in NONCES.items() if now - ts > NONCE_EXPIRY]
+    for email in expired:
+        del NONCES[email]

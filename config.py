@@ -5,3 +5,11 @@ SECRET_KEY = "super-secret-key"  # usar variáveis de ambiente dps ...
 
 
 VALID_ROLES = ["admin", "editor", "viewer"]
+
+# Guardar nonces temporários (email -> (nonce, timestamp))
+NONCES = {}
+NONCE_EXPIRY = 120  # segundos
+
+LOGIN_ATTEMPTS = {}  # email -> [timestamps]
+MAX_ATTEMPTS = 5
+ATTEMPT_WINDOW = 60  # segundos

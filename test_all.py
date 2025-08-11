@@ -1,3 +1,4 @@
+import hashlib
 import requests
 from models import db
 from app import app
@@ -28,9 +29,24 @@ def register_user(username, email, password):
 
 
 def login(email, password):
+    # 1. Pede o nonce
+    resp = requests.post(
+        f"{BASE_URL}/auth/challenge",
+        json={"email": email}
+    )
+    if resp.status_code != 200:
+        print(f"Login challenge failed for {email}: {resp.status_code} - {resp.text}")
+        return None, None
+    nonce = resp.json()["nonce"]
+
+    # 2. Calcula o hash
+    password_sha256 = hashlib.sha256(password.encode()).hexdigest()
+    temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
+
+    # 3. Faz login
     resp = requests.post(
         f"{BASE_URL}/auth/login",
-        json={"email": email, "password": password}
+        json={"email": email, "nonce": nonce, "password_hash": temp_hash}
     )
     print(f"Login '{email}': {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -166,19 +182,23 @@ if __name__ == "__main__":
     user1_id = register_user("user1", "user1@example.com", pwd)
     user2_id = register_user("user2", "user2@example.com", pwd)
     # Trying to register same user (should fail)
+    print("SHOUL FAIL: (same user)\n")
     register_user("user1", "user1@example.com", pwd)
     # Trying to register user with invalid email (should fail)
+    print("SHOUL FAIL: (mail invalido)\n")
     register_user("user3", "user3mail.com", pwd)
 
     print_step("2. Login users")
     token1, refresh1 = login("user1@example.com", pwd)
     token2, refresh2 = login("user2@example.com", pwd)
     # Login with wrong password (should fail)
+    print("SHOUL FAIL: (pass errada)\n")
     login("user1@example.com", "wrongpass")
 
     print_step("3. user1 creates organization 'Org1'")
     org1_id = create_org("Org1", token1)
     # Duplicate org name (should fail)
+    print("SHOUL FAIL: (Org já existe)\n")
     create_org("Org1", token1)
 
     print_step("4. user2 creates organization 'Org2'")
@@ -190,6 +210,7 @@ if __name__ == "__main__":
     print_step("6. user1 adds user2 to Org1 as viewer")
     add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
     # Adding again (should fail)
+    print("SHOUL FAIL: (Voltar a adicionar o mesmo user)\n")
     add_existing_user_to_org(user2_id, org1_id, "viewer", token1)
 
     #print("Teste de apagar org com users: passou (não permitiu apagar)")
@@ -201,7 +222,7 @@ if __name__ == "__main__":
     get_users(org1_id, token1)
     get_users(org2_id, token2)
 
-    # sql Injection
+    print("SHOUL FAIL: (tentar sqlInjection)\n")
     get_users("1 OR 1=1", token2)
 
     print_step("9. Refresh user2's access token")
@@ -222,7 +243,7 @@ if __name__ == "__main__":
     delete_user(user3_id, token2)
 
     # falha por nao ser admin dele
-    print_step("14. Delete user3 using user1's token (shohuld fail if not admin of Org2)")
+    print_step("14. Delete user3 using user1's token (should fail bc not admin of Org2)")
     delete_user(user3_id, token1)
 
     print_step("15. Final users in Org2")

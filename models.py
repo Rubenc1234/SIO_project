@@ -4,6 +4,7 @@
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 import uuid
+import hashlib
 
 db = SQLAlchemy()
 
@@ -23,7 +24,8 @@ class UserModel(db.Model):
     id = db.Column(db.String, primary_key=True, default=lambda: f"user-{uuid.uuid4().hex[:8]}")
     username = db.Column(db.String(64), nullable=False, unique=True)
     email = db.Column(db.String(120), nullable=False, unique=True)
-    password_hash = db.Column(db.String(128), nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)  # bcrypt
+    password_sha256 = db.Column(db.String(64), nullable=False)  # SHA256(senha)
     
     organization_roles = db.relationship(
         'UserOrganizationRole',
@@ -34,6 +36,7 @@ class UserModel(db.Model):
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        self.password_sha256 = hashlib.sha256(password.encode()).hexdigest()
     
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
