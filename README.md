@@ -10,7 +10,5 @@
 
 importante:
 
-- ok, ja tenho scripts +- preciso mais... para o resto das funcionalidades
 - rever tudo q sinto q falta algo, mas n sei o q -> challenge-response, e outra coisa... mmh, deve so testar tudo e deve tar tudo bem ig
-- dps ver roles -> nas orgs fazer verificação !!!
 - dps ver acls

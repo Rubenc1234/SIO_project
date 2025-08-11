@@ -201,6 +201,9 @@ if __name__ == "__main__":
     get_users(org1_id, token1)
     get_users(org2_id, token2)
 
+    # sql Injection
+    get_users("1 OR 1=1", token2)
+
     print_step("9. Refresh user2's access token")
     new_token2 = refresh_access_token(refresh2)
 

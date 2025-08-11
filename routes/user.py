@@ -32,9 +32,16 @@ class Users(Resource):
     @jwt_required()
     def get(self):
         current_user_id = get_jwt_identity()
+        # api/users/?organization_id=org_id
+        
         org_id = request.args.get('organization_id')
+
         if not org_id:
             return {"message": "Parâmetro 'organization_id' obrigatório"}, 400
+
+        import re
+        if not re.fullmatch(r"org-[0-9a-f]{8}", org_id):
+            return {"message": "organization_id inválido"}, 400
 
         # Verifica se user tem papel nessa org
         role = get_user_role_in_org(current_user_id, org_id)
