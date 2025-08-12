@@ -3,7 +3,7 @@
 from functools import wraps
 from flask_restful import Resource, reqparse
 from flask import jsonify
-from models import UserModel, DeviceModel, GroupModel, db
+from models import UserModel, DeviceModel, db
 from datetime import timedelta
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
@@ -16,7 +16,10 @@ device_creation_args = reqparse.RequestParser()
 device_creation_args.add_argument('device_key', type=str, required=True, help='Device key cannot be empty')
 
 
-def authenticate_org(role_required):
+def authenticate_org(roles_required):
+    if not isinstance(roles_required, list):
+        roles_required = [roles_required]  # garante que é lista mesmo se passar string
+
     def decorator(f):
         @wraps(f)
         @jwt_required()
@@ -34,13 +37,14 @@ def authenticate_org(role_required):
             if org_id not in [org.id for org in orgs_lst]:
                 return {"message": "User não pertence à organização informada"}, 403
 
-            roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
-            if role_required not in roles:
-                return {"message": f"User needs {role_required} role"}, 403
+            user_roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
+            if not any(role in user_roles for role in roles_required):
+                return {"message": f"User needs one of the following roles: {', '.join(roles_required)}"}, 403
 
             return f(*args, **kwargs)
         return wrapper
     return decorator
+
 
 
 
@@ -55,7 +59,7 @@ class Device(Resource):
         return jsonify([d.to_dict() for d in devices])
 
     
-    @authenticate_org('admin')
+    @authenticate_org(['admin', 'editor'])
     def post(self, org_id):
 
         args = device_creation_args.parse_args()
@@ -102,7 +106,7 @@ class Devices(Resource):
         db.session.commit()
         return {"message": "Device deletado com sucesso"}, 200
     
-    @authenticate_org('admin')
+    @authenticate_org(['admin', 'editor'])
     def patch(self, org_id, device_id):
         device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
         if not device:

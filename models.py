@@ -56,7 +56,7 @@ class OrganizationModel(db.Model):
     user_roles = db.relationship('UserOrganizationRole', back_populates='organization')
 
 class DeviceModel(db.Model):
-    __tablename__ = "groups"
+    __tablename__ = "devices"
     
     id = db.Column(db.String, primary_key=True, default=lambda: f"dev-{uuid.uuid4().hex[:8]}")
     device_key_hash = db.Column(db.String)  # hash da chave secreta (device_key)
@@ -75,6 +75,8 @@ class DeviceModel(db.Model):
 
 
 class GroupModel(db.Model):
+    __tablename__ = "groups"
+    
     id = db.Column(db.String, primary_key=True, default=lambda: f"group-{uuid.uuid4().hex[:8]}")
     name = db.Column(db.String)
 

@@ -10,5 +10,26 @@
 
 importante:
 
-- rever tudo q sinto q falta algo, mas n sei o q -> challenge-response, e outra coisa... mmh, deve so testar tudo e deve tar tudo bem ig
-- dps ver acls
+1. Devices e Device Auth
+Implementa o CRUD de devices (dev-XXXX) e grupos. -> +-
+Implementa autenticação de devices (ex: challenge-response com device_key).
+Isto permite testar o fluxo multi-tenant completo (users, orgs, devices).
+2. Blobs e Content-Addressable Storage
+Implementa endpoints para upload/download de blobs (ficheiros), identificados por hash (SHA-256).
+Garante que blobs são imutáveis e encriptados em disco.
+3. ConfigSets e Versionamento
+Implementa ConfigSets: agrupamento de blobs, versionamento, hash chain, assinatura.
+Endpoints para criar/listar versões, associar a grupos/devices.
+4. ACLs (Access Control Lists)
+Implementa ACLs para ConfigSets (controlo fino de permissões por user/role/device).
+Endpoints para gerir regras de ACL.
+5. Testes e Documentação
+Cria testes automáticos para devices, blobs, configsets, ACLs.
+Atualiza o README com exemplos de uso.
+
+Resumo da ordem sugerida:
+Devices (inclui autenticação)
+Blobs
+ConfigSets
+ACLs
+Testes/documentação

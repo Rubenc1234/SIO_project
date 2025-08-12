@@ -52,6 +52,8 @@ api.add_resource(Challenge, '/api/auth/challenge')
 api.add_resource(Device, '/api/auth/orgs/<string:org_id>/devices')
 api.add_resource(Devices, '/api/auth/orgs/<string:org_id>/devices/<string:device_id>')
 
+# groups.py
+
 
 @app.route('/')
 def home():

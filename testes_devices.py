@@ -360,6 +360,12 @@ if __name__ == "__main__":
     print_step("7.2 creation")
     device_id = test_create_device(org1_id, token1)
 
+    # PASSARAM ESTES TESTES EM COMMENTS !!! (o q quer dizer q verificação dos roles funciona, uwu)
+    #print_step("7.3 create device with user2 -> EDITOR token (should pass)")
+    #device_id = test_create_device(org1_id, token2)
+    #print_step("7.3 create device with user2 -> VIEWER token (should fail)")
+    #device_id = test_create_device(org1_id, token2)
+
     print_step("7.4 list & get devices")
     test_list_devices(org1_id, token1)
     test_get_device(org1_id, token1, device_id)
