@@ -46,8 +46,6 @@ def authenticate_org(roles_required):
     return decorator
 
 
-
-
 # criar e listar devices
 # /api/auth/orgs/{org_id}/devices
 class Device(Resource):

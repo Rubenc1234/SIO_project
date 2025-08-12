@@ -240,6 +240,104 @@ def test_delete_device(org_id, token, device_id):
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
 
+
+# --------------------------
+# Groups Function
+# --------------------------
+
+def test_create_group(org_id, token):
+    print("Teste criação de grupo válido")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups",
+        json={"name": "GrupoTeste1"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 201
+    group_id = resp.json().get("id")
+    if not group_id:
+        raise Exception("group_id não retornado na criação do grupo")
+    print(f"Grupo criado com ID: {group_id}")
+
+    print("Teste criação de grupo com nome vazio (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups",
+        json={"name": ""},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 400
+
+    print("Teste criação de grupo duplicado (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups",
+        json={"name": "GrupoTeste1"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    # Dependendo do backend, pode dar 400 ou 409 — ajustar conforme implementação
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code in [400, 409]
+
+    return group_id
+
+
+def test_list_groups(org_id, token):
+    print("Teste listar grupos")
+    resp = requests.get(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+    assert isinstance(resp.json(), list)
+
+
+def test_update_group(org_id, token, group_id):
+    print("Teste atualizar grupo com nome válido")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
+        json={"name": "GrupoRenomeado"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+    print("Teste atualizar grupo inexistente (deve falhar)")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/invalid-group-id",
+        json={"name": "GrupoX"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
+    print("Teste atualizar grupo com nome vazio (deve falhar)")
+    resp = requests.patch(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
+        json={"name": ""},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 400
+
+
+def test_delete_group(org_id, token, group_id):
+    print("Teste deletar grupo existente")
+    resp = requests.delete(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code in [200, 204]  # dependendo do backend
+
+    print("Teste deletar grupo inexistente (deve falhar)")
+    resp = requests.delete(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/invalid-group-id",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
 # --------------------------
 # USER MANAGEMENT FUNCTIONS
 # --------------------------
@@ -375,3 +473,10 @@ if __name__ == "__main__":
 
     print_step("7.6 delete devices")
     test_delete_device(org1_id, token1, device_id)
+
+    print_step("8. GROUP !!!")
+
+    group_id = test_create_group(org1_id, token1)
+    test_list_groups(org1_id, token1)
+    test_update_group(org1_id, token1, group_id)
+    test_delete_group(org1_id, token1, group_id)

@@ -9,6 +9,7 @@ import hashlib
 
 db = SQLAlchemy()
 
+# ROLES
 class UserOrganizationRole(db.Model):
     __tablename__ = 'user_organization_roles'
 
@@ -19,6 +20,8 @@ class UserOrganizationRole(db.Model):
     user = db.relationship('UserModel', back_populates='organization_roles')
     organization = db.relationship('OrganizationModel', back_populates='user_roles')
 
+
+# USER
 class UserModel(db.Model):
     __tablename__ = 'users'
 
@@ -47,6 +50,8 @@ class UserModel(db.Model):
         # retorna lista de org ids
         return [role.organization_id for role in self.organization_roles]
 
+
+# ORG
 class OrganizationModel(db.Model):
     __tablename__ = 'organizations'
 
@@ -55,6 +60,8 @@ class OrganizationModel(db.Model):
 
     user_roles = db.relationship('UserOrganizationRole', back_populates='organization')
 
+
+# DEVICE
 class DeviceModel(db.Model):
     __tablename__ = "devices"
     
@@ -74,10 +81,23 @@ class DeviceModel(db.Model):
         }
 
 
+# GROUP
 class GroupModel(db.Model):
     __tablename__ = "groups"
-    
+
     id = db.Column(db.String, primary_key=True, default=lambda: f"group-{uuid.uuid4().hex[:8]}")
     name = db.Column(db.String)
 
     org_id = db.Column(db.String, db.ForeignKey("organizations.id"))
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "org_id": self.org_id
+        }
+    
+    devices = db.relationship(
+        "DeviceModel", backref="group", 
+        cascade="all, delete-orphan"
+    )
