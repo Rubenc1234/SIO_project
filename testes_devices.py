@@ -377,6 +377,34 @@ def test_add_nonexistent_device(org_id, token, group_id):
 # USER MANAGEMENT FUNCTIONS
 # --------------------------
 
+def testar_device_auth(MY_DEVICE_ID, MY_SECRET_PLAIN):
+    # Calcular o hash da chave pura (igual ao que o servidor tem no banco)
+    my_secret_hash = hashlib.sha256(MY_SECRET_PLAIN.encode()).hexdigest()
+
+    # Pedir nonce
+    r1 = requests.post(f"{BASE_URL}/device/auth/challenge", json={"device_id": MY_DEVICE_ID})
+    if r1.status_code != 200:
+        print("Erro ao pedir nonce, status code:", r1.status_code)
+        print("Resposta do servidor (texto bruto):", r1.text)
+        return
+    nonce = r1.json()["nonce"]
+    print("Nonce recebido:", nonce)
+
+    # Calcular a assinatura com o nonce e o hash da chave pura
+    hash_val = hashlib.sha256((nonce + my_secret_hash).encode()).hexdigest()
+
+    # Enviar a verificação
+    r2 = requests.post(f"{BASE_URL}/device/auth/verify", json={
+        "device_id": MY_DEVICE_ID,
+        "hash": hash_val
+    })
+    print("Resposta verificação:", r2.status_code, r2.json())
+
+
+# --------------------------
+# USER MANAGEMENT FUNCTIONS
+# --------------------------
+
 def add_user_to_org(username, email, password, organization_id, role, token):
     resp = requests.post(
         f"{BASE_URL}/users/",
@@ -424,6 +452,21 @@ def delete_user(user_id, token):
     )
     print(f"Delete user '{user_id}': {resp.status_code} - {resp.text}")
     return resp.status_code == 200
+
+def test_ONLY_create_device(org_id, token):
+    print("Teste criação de device válido")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/devices",
+        json={"device_key": "MySecretKey123"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 201
+
+    device_id = resp.json().get("device_id")
+    if not device_id:
+        raise Exception("device_id não retornado na criação do device")
+    return device_id
 
 
 # --------------------------
@@ -520,7 +563,7 @@ if __name__ == "__main__":
     # Criar grupo
     group_id = test_create_group(org1_id, token1)
     # Criar device
-    device_id = test_create_device(org1_id, token1)
+    device_id = test_ONLY_create_device(org1_id, token1)
     print_step("9.3 GROUP DEVICES - ADDs !!!")
     # Adicionar ao grupo
     test_add_device_to_group(org1_id, token1, group_id, device_id)
@@ -529,3 +572,14 @@ if __name__ == "__main__":
     print_step("9.9 GROUP DEVICES - REMOVE !!!")
     # Remover do grupo
     test_remove_device_from_group(org1_id, token1, group_id, device_id)
+
+    print_step("10. DEVICE AUTHENTICATION !!!")
+
+    # Criar device
+    device_id = test_ONLY_create_device(org1_id, token1)
+
+    device_key = 'MySecretKey123'
+    testar_device_auth(
+        MY_DEVICE_ID=device_id,
+        MY_SECRET_PLAIN=device_key
+    )

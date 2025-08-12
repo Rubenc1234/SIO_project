@@ -1,12 +1,14 @@
 # routes/devices.py
 
 from functools import wraps
+import time
+import uuid
 from flask_restful import Resource, reqparse
 from flask import jsonify
 from models import UserModel, DeviceModel, db
 from datetime import timedelta
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt
 from config import NONCES, NONCE_EXPIRY
 import hashlib
 from flask import request
@@ -126,3 +128,76 @@ class Devices(Resource):
         
         db.session.commit()
         return {"message": "Device atualizado com sucesso", "device_id": device.id}, 200
+    
+
+'''
+    Como funciona (passo a passo)
+
+    Device inicia login
+
+        Manda device_id para /device/auth/challenge
+
+        Servidor gera um nonce (número aleatório de uso único) e guarda na memória com tempo de expiração.
+
+        Servidor envia nonce para o device.
+
+    Device responde
+
+        Device concatena nonce + sua device_key secreta.
+
+        Calcula hash (SHA256) disso e envia para /device/auth/verify junto com device_id.
+
+    Servidor verifica
+
+        Pega nonce salvo e device_key do banco.
+
+        Faz o mesmo hash localmente.
+
+        Se bater com o enviado → sucesso → retorna um token JWT para o device.
+
+        Se não bater → falha.
+'''
+
+# só se usa o token recebido para casos onde device comunica sozinho
+# ou seja, comunica com o backend, com comandos, etc...
+# por agora entao nao preciso usa-lo...
+
+class DeviceChallenge(Resource):
+    def post(self):
+        parser = reqparse.RequestParser()
+        parser.add_argument("device_id", type=str, required=True)
+        args = parser.parse_args()
+
+        device = DeviceModel.query.get(args["device_id"])
+        if not device:
+            return {"message": "Device not found"}, 404
+
+        nonce = uuid.uuid4().hex
+        NONCES[args["device_id"]] = (nonce, time.time())
+        return {"nonce": nonce}, 200
+
+class DeviceVerify(Resource):
+    def post(self):
+        parser = reqparse.RequestParser()
+        parser.add_argument("device_id", type=str, required=True)
+        parser.add_argument("hash", type=str, required=True)
+        args = parser.parse_args()
+
+        if args["device_id"] not in NONCES:
+            return {"message": "No challenge found"}, 400
+        
+        nonce, ts = NONCES.pop(args["device_id"])
+        if time.time() - ts > NONCE_EXPIRY:
+            return {"message": "Challenge expired"}, 400
+
+        device = DeviceModel.query.get(args["device_id"])
+        if not device:
+            return {"message": "Device not found"}, 404
+
+        expected = hashlib.sha256((nonce + device.device_key_hash).encode()).hexdigest()
+        if args["hash"] != expected:
+            return {"message": "Invalid signature"}, 403
+
+        # Gera JWT para o device
+        token = create_access_token(identity=args["device_id"])
+        return {"token": token}, 200

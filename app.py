@@ -18,7 +18,7 @@ from routes.orgs import Organizations, OrganizationMembers
 from routes.authentication import Login, Refresh, Register, Challenge
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 from config import SECRET_KEY
-from routes.devices import Device, Devices
+from routes.devices import Device, DeviceChallenge, DeviceVerify, Devices
 from routes.groups import Group, Groups, GroupDevice, GroupDevices
 
 
@@ -52,6 +52,9 @@ api.add_resource(Challenge, '/api/auth/challenge')
 # devices.py
 api.add_resource(Device, '/api/auth/orgs/<string:org_id>/devices')
 api.add_resource(Devices, '/api/auth/orgs/<string:org_id>/devices/<string:device_id>')
+# Auth devices
+api.add_resource(DeviceChallenge, '/api/device/auth/challenge')
+api.add_resource(DeviceVerify, '/api/device/auth/verify')
 
 # groups.py
 api.add_resource(Group, "/api/auth/orgs/<string:org_id>/groups")
