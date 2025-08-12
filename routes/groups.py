@@ -1,12 +1,8 @@
-from functools import wraps
+
 from flask_restful import Resource, reqparse
-from flask import jsonify
-from models import UserModel, GroupModel, db
+from models import UserModel, GroupModel, db, DeviceModel
 from datetime import timedelta
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-import hashlib
-from flask import request
-from utils.validators import validate_device_key
+from flask_jwt_extended import get_jwt_identity
 from routes.devices import authenticate_org
 
 # POST /orgs/{org_id}/groups -> cria grupo -> DONE
@@ -92,3 +88,50 @@ class Groups(Resource):
         db.session.commit()
         
         return {"message": "Group deleted successfully"}, 204
+    
+
+device_add_args = reqparse.RequestParser()
+device_add_args.add_argument('device_id', type=str, required=True, help='Device ID required')
+
+# /orgs/{org_id}/groups/{group_id}/devices
+# device_id ta no body (json)
+class GroupDevice(Resource):
+    @authenticate_org(['admin', 'editor'])
+    def post(self, org_id, group_id):
+        args = device_add_args.parse_args()
+        device_id = args['device_id']
+
+        group = GroupModel.query.filter_by(id=group_id, org_id=org_id).first()
+        if not group:
+            return {"message": "Group not found"}, 404
+        
+        device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
+        if not device:
+            return {"message": "Device not found"}, 404
+
+        group.devices.append(device)
+        db.session.commit()
+
+        return {
+            "message": "Device added to group successfully",
+            "group_id": group_id,
+            "device_id": device_id
+        }, 200
+
+class GroupDevices(Resource):
+# /orgs/{org_id}/groups/{group_id}/devices/{device_id}
+    @authenticate_org(['admin', 'editor'])
+    def delete(self, org_id, group_id, device_id):
+        group = GroupModel.query.filter_by(id=group_id, org_id=org_id).first()
+        if not group:
+            return {"message": "Group not found"}, 404
+        
+        device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
+        if not device:
+            return {"message": "Device not found"}, 404
+
+        if device in group.devices:
+            group.devices.remove(device)
+            db.session.commit()
+
+        return {"message": "Device removed from group successfully"}, 200

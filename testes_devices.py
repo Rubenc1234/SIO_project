@@ -338,6 +338,41 @@ def test_delete_group(org_id, token, group_id):
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
 
+
+# DEVICE + GROUP
+def test_add_device_to_group(org_id, token, group_id, device_id):
+    print("Teste adicionar device ao grupo")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices",
+        json={"device_id": device_id},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+    assert resp.json().get("device_id") == device_id
+
+
+def test_remove_device_from_group(org_id, token, group_id, device_id):
+    print("Teste remover device do grupo")
+    resp = requests.delete(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices/{device_id}",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 200
+
+
+def test_add_nonexistent_device(org_id, token, group_id):
+    print("Teste adicionar device inexistente (deve falhar)")
+    resp = requests.post(
+        f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices",
+        json={"device_id": "fake-device-id"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    print(f"Response status: {resp.status_code} - {resp.text}")
+    assert resp.status_code == 404
+
+
 # --------------------------
 # USER MANAGEMENT FUNCTIONS
 # --------------------------
@@ -480,3 +515,17 @@ if __name__ == "__main__":
     test_list_groups(org1_id, token1)
     test_update_group(org1_id, token1, group_id)
     test_delete_group(org1_id, token1, group_id)
+
+    print_step("9. GROUP DEVICES - creations !!!")
+    # Criar grupo
+    group_id = test_create_group(org1_id, token1)
+    # Criar device
+    device_id = test_create_device(org1_id, token1)
+    print_step("9.3 GROUP DEVICES - ADDs !!!")
+    # Adicionar ao grupo
+    test_add_device_to_group(org1_id, token1, group_id, device_id)
+    # Testar erro com device inexistente
+    test_add_nonexistent_device(org1_id, token1, group_id)
+    print_step("9.9 GROUP DEVICES - REMOVE !!!")
+    # Remover do grupo
+    test_remove_device_from_group(org1_id, token1, group_id, device_id)
