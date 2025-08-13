@@ -30,7 +30,7 @@ class Challenge(Resource):
         if not user:
             return {"message": "User não encontrado"}, 404
 
-        # Gera nonce aleatório
+        # Gera string aleatória em hex
         nonce = os.urandom(16).hex()
         NONCES[email] = (nonce, time.time())
         return {"nonce": nonce}, 200
@@ -52,7 +52,7 @@ class Login(Resource):
             return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
         client_hash = data.get("password_hash")
 
-        # Nonce de uso único, ele pega o novo e remove
+        # ele pega o novo e remove -> uso único
         nonce_info = NONCES.pop(email, None)
         if not nonce_info or nonce_info[0] != nonce:
             return {"message": "Challenge inválido ou expirado"}, 400
@@ -64,7 +64,7 @@ class Login(Resource):
             return {"message": "User não encontrado"}, 404
 
         # Valida usando SHA256(password) armazenado
-        stored_sha256 = user.password_sha256  # precisa ja tar registado
+        stored_sha256 = user.password_sha256
         expected_hash = hashlib.sha256((stored_sha256 + nonce).encode()).hexdigest()
 
         # compara o hash esperado com o hash do cliente

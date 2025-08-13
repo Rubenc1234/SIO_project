@@ -29,6 +29,7 @@ def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
 
 from config import MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
 
+# tentativas de login, num periodo de tempo
 def is_rate_limited(email):
     # tempo em 's'
     now = time.time()

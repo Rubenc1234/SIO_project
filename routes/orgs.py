@@ -14,6 +14,7 @@ org_fields = {
 }
 
 class Organizations(Resource):
+    # listar orgs do user
     @jwt_required()
     @marshal_with(org_fields)
     def get(self):
@@ -27,6 +28,7 @@ class Organizations(Resource):
         orgs = [rel.organization for rel in user.organization_roles]
         return orgs
     
+    # create org
     @jwt_required()
     @marshal_with(org_fields)
     def post(self):
@@ -40,7 +42,7 @@ class Organizations(Resource):
         # Cria a org
         org = OrganizationModel(name=args['name'])
         db.session.add(org)
-        db.session.flush()  # Garante que o org.id está disponível antes do commit
+        db.session.flush()  # Garante que o org.id está disponível antes do commit, fica pendente
         
         user = UserModel.query.filter_by(id=current_user_id).first()
         if not user:
@@ -93,7 +95,7 @@ class OrganizationMembers(Resource):
         if existing_rel:
             abort(409, message="Utilizador já é membro desta organização")
 
-        # Adiciona membro
+        # Adiciona membro (tem de existir e não ser membro ainda)
         new_rel = UserOrganizationRole(
             user_id=user.id,
             organization_id=org.id,

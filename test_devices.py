@@ -3,8 +3,11 @@ import requests
 from models import db
 from app import app
 
-BASE_URL = "http://127.0.0.1:5000/api"
+BASE_URL = "https://127.0.0.1:5000/api"
 HEADERS = {"Content-Type": "application/json"}
+
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 def print_step(title):
@@ -20,7 +23,8 @@ def print_step(title):
 def register_user(username, email, password):
     resp = requests.post(
         f"{BASE_URL}/auth/register",
-        json={"username": username, "email": email, "password": password}
+        json={"username": username, "email": email, "password": password},
+        verify=False
     )
     print(f"Register '{username}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -32,7 +36,8 @@ def login(email, password):
     # 1. Pede o nonce
     resp = requests.post(
         f"{BASE_URL}/auth/challenge",
-        json={"email": email}
+        json={"email": email},
+        verify=False
     )
     if resp.status_code != 200:
         print(f"Login challenge failed for {email}: {resp.status_code} - {resp.text}")
@@ -46,7 +51,8 @@ def login(email, password):
     # 3. Faz login
     resp = requests.post(
         f"{BASE_URL}/auth/login",
-        json={"email": email, "nonce": nonce, "password_hash": temp_hash}
+        json={"email": email, "nonce": nonce, "password_hash": temp_hash},
+        verify=False
     )
     print(f"Login '{email}': {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -57,7 +63,8 @@ def login(email, password):
 def refresh_access_token(refresh_token):
     resp = requests.post(
         f"{BASE_URL}/auth/refresh",
-        headers={"Authorization": f"Bearer {refresh_token}"}
+        headers={"Authorization": f"Bearer {refresh_token}"},
+        verify=False
     )
     print(f"Refresh token: {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -73,7 +80,8 @@ def create_org(name, token):
     resp = requests.post(
         f"{BASE_URL}/organizations/",
         json={"name": name},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Create org '{name}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -84,7 +92,8 @@ def create_org(name, token):
 def get_orgs(token):
     resp = requests.get(
         f"{BASE_URL}/organizations/",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Get orgs: {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -96,7 +105,8 @@ def add_existing_user_to_org(user_id, organization_id, role, token):
     resp = requests.post(
         f"{BASE_URL}/organizations/{organization_id}/members",
         json={"user_id": user_id, "role": role},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Add existing user '{user_id}' to org '{organization_id}' as '{role}': {resp.status_code} - {resp.text}")
     return resp.status_code == 201
@@ -111,7 +121,8 @@ def test_create_device(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": "MySecretKey123"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 201
@@ -125,7 +136,8 @@ def test_create_device(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": ""},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 400
@@ -134,7 +146,8 @@ def test_create_device(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": "!!??"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 400
@@ -143,7 +156,8 @@ def test_create_device(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": "MySecretKey123"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 409
@@ -154,7 +168,8 @@ def test_list_devices(org_id, token):
     print("Teste listar devices válidos")
     resp = requests.get(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -163,7 +178,8 @@ def test_get_device(org_id, token, device_id):
     print("Teste obter device existente")
     resp = requests.get(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -171,7 +187,8 @@ def test_get_device(org_id, token, device_id):
     print("Teste obter device inexistente (deve falhar)")
     resp = requests.get(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -181,7 +198,8 @@ def test_update_device(org_id, token, device_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
         json={"device_key": "NewSecretKey123456"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -190,7 +208,8 @@ def test_update_device(org_id, token, device_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
         json={"device_key": "badkey"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 400
@@ -199,7 +218,8 @@ def test_update_device(org_id, token, device_id):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": "AnotherSecretKey999"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     assert resp.status_code == 201
     device2_id = resp.json().get("device_id")
@@ -209,7 +229,8 @@ def test_update_device(org_id, token, device_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device2_id}",
         json={"device_key": "NewSecretKey123456"},  # chave já usada pelo device1
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 409
@@ -218,7 +239,8 @@ def test_update_device(org_id, token, device_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
         json={"device_key": "NewSecretKey123456"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -227,7 +249,8 @@ def test_delete_device(org_id, token, device_id):
     print("Teste deletar device existente")
     resp = requests.delete(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -235,7 +258,8 @@ def test_delete_device(org_id, token, device_id):
     print("Teste deletar device inexistente (deve falhar)")
     resp = requests.delete(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -250,7 +274,8 @@ def test_create_group(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/groups",
         json={"name": "GrupoTeste1"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 201
@@ -263,7 +288,8 @@ def test_create_group(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/groups",
         json={"name": ""},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 400
@@ -272,7 +298,8 @@ def test_create_group(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/groups",
         json={"name": "GrupoTeste1"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     # Dependendo do backend, pode dar 400 ou 409 — ajustar conforme implementação
     print(f"Response status: {resp.status_code} - {resp.text}")
@@ -285,7 +312,8 @@ def test_list_groups(org_id, token):
     print("Teste listar grupos")
     resp = requests.get(
         f"{BASE_URL}/auth/orgs/{org_id}/groups",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -297,7 +325,8 @@ def test_update_group(org_id, token, group_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
         json={"name": "GrupoRenomeado"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -306,7 +335,8 @@ def test_update_group(org_id, token, group_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/invalid-group-id",
         json={"name": "GrupoX"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -315,7 +345,8 @@ def test_update_group(org_id, token, group_id):
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
         json={"name": ""},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 400
@@ -325,7 +356,8 @@ def test_delete_group(org_id, token, group_id):
     print("Teste deletar grupo existente")
     resp = requests.delete(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code in [200, 204]  # dependendo do backend
@@ -333,7 +365,8 @@ def test_delete_group(org_id, token, group_id):
     print("Teste deletar grupo inexistente (deve falhar)")
     resp = requests.delete(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/invalid-group-id",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -345,7 +378,8 @@ def test_add_device_to_group(org_id, token, group_id, device_id):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices",
         json={"device_id": device_id},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -356,7 +390,8 @@ def test_remove_device_from_group(org_id, token, group_id, device_id):
     print("Teste remover device do grupo")
     resp = requests.delete(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices/{device_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 200
@@ -367,7 +402,8 @@ def test_add_nonexistent_device(org_id, token, group_id):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/groups/{group_id}/devices",
         json={"device_id": "fake-device-id"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 404
@@ -382,7 +418,7 @@ def testar_device_auth(MY_DEVICE_ID, MY_SECRET_PLAIN):
     my_secret_hash = hashlib.sha256(MY_SECRET_PLAIN.encode()).hexdigest()
 
     # Pedir nonce
-    r1 = requests.post(f"{BASE_URL}/device/auth/challenge", json={"device_id": MY_DEVICE_ID})
+    r1 = requests.post(f"{BASE_URL}/device/auth/challenge", json={"device_id": MY_DEVICE_ID}, verify=False)
     if r1.status_code != 200:
         print("Erro ao pedir nonce, status code:", r1.status_code)
         print("Resposta do servidor (texto bruto):", r1.text)
@@ -397,7 +433,7 @@ def testar_device_auth(MY_DEVICE_ID, MY_SECRET_PLAIN):
     r2 = requests.post(f"{BASE_URL}/device/auth/verify", json={
         "device_id": MY_DEVICE_ID,
         "hash": hash_val
-    })
+    }, verify=False)
     print("Resposta verificação:", r2.status_code, r2.json())
 
 
@@ -415,7 +451,8 @@ def add_user_to_org(username, email, password, organization_id, role, token):
             "organization_id": organization_id,
             "role": role
         },
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Add new user '{username}' as '{role}' in org '{organization_id}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -427,7 +464,8 @@ def get_users(organization_id, token):
     resp = requests.get(
         f"{BASE_URL}/users",
         params={"organization_id": organization_id},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Get users in org '{organization_id}': {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -439,7 +477,8 @@ def update_user(user_id, data, token):
     resp = requests.patch(
         f"{BASE_URL}/users/{user_id}",
         json=data,
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Update user '{user_id}': {resp.status_code} - {resp.text}")
     return resp.status_code == 200
@@ -448,7 +487,8 @@ def update_user(user_id, data, token):
 def delete_user(user_id, token):
     resp = requests.delete(
         f"{BASE_URL}/users/{user_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Delete user '{user_id}': {resp.status_code} - {resp.text}")
     return resp.status_code == 200
@@ -458,7 +498,8 @@ def test_ONLY_create_device(org_id, token):
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
         json={"device_key": "MySecretKey123"},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
     assert resp.status_code == 201

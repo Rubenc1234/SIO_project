@@ -3,8 +3,11 @@ import requests
 from models import db
 from app import app
 
-BASE_URL = "http://127.0.0.1:5000/api"
+BASE_URL = "https://127.0.0.1:5000/api"
 HEADERS = {"Content-Type": "application/json"}
+
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 def print_step(title):
@@ -20,7 +23,8 @@ def print_step(title):
 def register_user(username, email, password):
     resp = requests.post(
         f"{BASE_URL}/auth/register",
-        json={"username": username, "email": email, "password": password}
+        json={"username": username, "email": email, "password": password},
+        verify=False
     )
     print(f"Register '{username}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -32,7 +36,8 @@ def login(email, password):
     # 1. Pede o nonce
     resp = requests.post(
         f"{BASE_URL}/auth/challenge",
-        json={"email": email}
+        json={"email": email},
+        verify=False
     )
     if resp.status_code != 200:
         print(f"Login challenge failed for {email}: {resp.status_code} - {resp.text}")
@@ -46,7 +51,8 @@ def login(email, password):
     # 3. Faz login
     resp = requests.post(
         f"{BASE_URL}/auth/login",
-        json={"email": email, "nonce": nonce, "password_hash": temp_hash}
+        json={"email": email, "nonce": nonce, "password_hash": temp_hash},
+        verify=False
     )
     print(f"Login '{email}': {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -57,7 +63,8 @@ def login(email, password):
 def refresh_access_token(refresh_token):
     resp = requests.post(
         f"{BASE_URL}/auth/refresh",
-        headers={"Authorization": f"Bearer {refresh_token}"}
+        headers={"Authorization": f"Bearer {refresh_token}"},
+        verify=False
     )
     print(f"Refresh token: {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -73,7 +80,8 @@ def create_org(name, token):
     resp = requests.post(
         f"{BASE_URL}/organizations/",
         json={"name": name},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Create org '{name}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -84,7 +92,8 @@ def create_org(name, token):
 def get_orgs(token):
     resp = requests.get(
         f"{BASE_URL}/organizations/",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Get orgs: {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -96,7 +105,8 @@ def add_existing_user_to_org(user_id, organization_id, role, token):
     resp = requests.post(
         f"{BASE_URL}/organizations/{organization_id}/members",
         json={"user_id": user_id, "role": role},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Add existing user '{user_id}' to org '{organization_id}' as '{role}': {resp.status_code} - {resp.text}")
     return resp.status_code == 201
@@ -116,7 +126,8 @@ def add_user_to_org(username, email, password, organization_id, role, token):
             "organization_id": organization_id,
             "role": role
         },
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Add new user '{username}' as '{role}' in org '{organization_id}': {resp.status_code} - {resp.text}")
     if resp.status_code == 201:
@@ -128,7 +139,8 @@ def get_users(organization_id, token):
     resp = requests.get(
         f"{BASE_URL}/users",
         params={"organization_id": organization_id},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Get users in org '{organization_id}': {resp.status_code} - {resp.text}")
     if resp.status_code == 200:
@@ -140,7 +152,8 @@ def update_user(user_id, data, token):
     resp = requests.patch(
         f"{BASE_URL}/users/{user_id}",
         json=data,
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Update user '{user_id}': {resp.status_code} - {resp.text}")
     return resp.status_code == 200
@@ -149,7 +162,8 @@ def update_user(user_id, data, token):
 def delete_user(user_id, token):
     resp = requests.delete(
         f"{BASE_URL}/users/{user_id}",
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        verify=False
     )
     print(f"Delete user '{user_id}': {resp.status_code} - {resp.text}")
     return resp.status_code == 200

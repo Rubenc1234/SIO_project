@@ -7,13 +7,13 @@ from routes.devices import authenticate_org
 
 # POST /orgs/{org_id}/groups -> cria grupo -> DONE
 
-# GET /orgs/{org_id}/groups -> lista grupos -< DONE
+# GET /orgs/{org_id}/groups -> lista grupos -> DONE
 
 # PATCH /orgs/{org_id}/groups/{group_id} -> renomeia grupo -> DONE
 
 # DELETE /orgs/{org_id}/groups/{group_id} -> remove grupo e devices associados (-> DONE
 
-# Adicionar/remover device de um grupo...
+# Adicionar/remover device de um grupo... -> DONE
 
 group_creation_args = reqparse.RequestParser()
 group_creation_args.add_argument('name', type=str, required=True, help='Group name cannot be empty')
@@ -120,7 +120,7 @@ class GroupDevice(Resource):
 
 class GroupDevices(Resource):
 # /orgs/{org_id}/groups/{group_id}/devices/{device_id}
-    @authenticate_org(['admin', 'editor'])
+    @authenticate_org('admin')
     def delete(self, org_id, group_id, device_id):
         group = GroupModel.query.filter_by(id=group_id, org_id=org_id).first()
         if not group:

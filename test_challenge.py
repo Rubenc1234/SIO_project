@@ -6,17 +6,20 @@
 4. JWT é emitido se tudo estiver correto.
 '''
 
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
 import time
 import requests
 import hashlib
 
-BASE_URL = "http://localhost:5000/api/auth"
+BASE_URL = "https://localhost:5000/api/auth"
 
 email = "user1@example.com"
 password = "Pass1234"
 
 # 1. Solicitar nonce (número aleatório) -> sempre !=
-resp = requests.post(f"{BASE_URL}/challenge", json={"email": email})
+resp = requests.post(f"{BASE_URL}/challenge", json={"email": email}, verify=False)
 nonce = resp.json()["nonce"]
 
 # 2. Gera hash temporário
@@ -30,7 +33,7 @@ resp = requests.post(f"{BASE_URL}/login", json={
     "email": email,
     "nonce": nonce,
     "password_hash": temp_hash
-})
+}, verify=False)
 print(resp.json())
 
 
@@ -39,7 +42,7 @@ email = "user2@example.com"
 wrong_password = "WrongPass123"
 
 def get_nonce(email):
-    resp = requests.post(f"{BASE_URL}/challenge", json={"email": email})
+    resp = requests.post(f"{BASE_URL}/challenge", json={"email": email}, verify=False)
     if resp.status_code == 200:
         return resp.json()["nonce"]
     else:
@@ -53,7 +56,7 @@ def try_login(email, password, nonce):
         "email": email,
         "nonce": nonce,
         "password_hash": temp_hash
-    })
+    }, verify=False)
     print(f"Login attempt: {resp.status_code} {resp.text}")
 
 print("Testando rate limiting para user2:")

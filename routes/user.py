@@ -103,14 +103,14 @@ class User(Resource):
         if not user:
             abort(404, "User not found")
         
-        # Obter IDs das orgs do user buscado
+        # Obter IDs das orgs do user
         user_org_ids = [role.organization_id for role in UserOrganizationRole.query.filter_by(user_id=id).all()]
 
         # Obter orgs onde o user atual é admin
         admin_roles = UserOrganizationRole.query.filter_by(user_id=current_user_id, role='admin').all()
         admin_org_ids = [role.organization_id for role in admin_roles]
 
-        # Se o usuário atual não for o próprio user E não for admin em nenhuma org do user buscado
+        # Se o user atual não for o próprio user E não for admin em nenhuma org do user buscado
         if current_user_id != id and not set(user_org_ids).intersection(admin_org_ids):
             abort(403, description="Acesso negado")
 
@@ -127,6 +127,7 @@ class User(Resource):
 
             # Verifica permissão
             is_self = current_user_id == id
+            # se é admin e etá numa org do user
             is_admin = any(
                 role.role == "admin" and role.organization_id in user.organization_ids
                 for role in UserModel.query.get(current_user_id).organization_roles
@@ -166,17 +167,19 @@ class User(Resource):
         current_user_id = get_jwt_identity()
 
         try:
-            # Obter IDs das orgs do user buscado
+            # Obter IDs das orgs do user
             user_org_ids = [role.organization_id for role in UserOrganizationRole.query.filter_by(user_id=id).all()]
 
             # Obter orgs onde o user atual é admin
             admin_roles = UserOrganizationRole.query.filter_by(user_id=current_user_id, role='admin').all()
             admin_org_ids = [role.organization_id for role in admin_roles]
 
+            # Se o user atual não for o próprio user E não for admin em nenhuma org do user
             if current_user_id != id and not set(user_org_ids).intersection(admin_org_ids):
-                # Mensagem de erro personalizada e clara
                 return {"message": "Não tens permissão para apagar este utilizador."}, 403
 
+            # faz tudo numa só vez, não consulta +1 vez a DB
+            # ajuda a procurar todos roles, etc... para eleminar, evita cinsultas extras
             user = UserModel.query.options(joinedload(UserModel.organization_roles)).filter_by(id=id).first()
             if not user:
                 return {"message": "Utilizador não encontrado."}, 404
