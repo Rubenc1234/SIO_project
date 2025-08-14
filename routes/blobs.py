@@ -131,13 +131,13 @@ class Blob(Resource):
             except Exception:
                 pass
             return response
-
+        '''
         return send_file(
             temp_output_path,
             download_name=f"{blob_id}.bin",
             mimetype="application/octet-stream",
             as_attachment=True
-        )'''
+        )
 
 
 

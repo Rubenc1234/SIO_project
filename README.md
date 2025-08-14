@@ -29,9 +29,9 @@ Garante que blobs são imutáveis e encriptados em disco.
 
     Separar chave do blob da chave da org (cada blob tem AES key própria)   -> DONE
     Implementar BlobUserKeyModel para gestão de chaves por user             -> DONE
-    Versionamento real de blobs com hash próprio por versão
-    Estrutura de pastas por org + sharding
-    Testes multi-user, revogação, rollback
+    Versionamento real de blobs com hash próprio por versão -> ConfigSet
+    Estrutura de pastas por org + sharding -> n vou ter muita coisa, só testes
+    Testes multi-user, revogação, rollback -> ele ve pelos roles, dps posso criar algo para retirar, quanto tiver acls, rollback maybe...ignorar por agora !!!
 
 3. ConfigSets e Versionamento
 Implementa ConfigSets: agrupamento de blobs, versao por, hash chain, assinatura.
