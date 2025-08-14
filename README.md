@@ -17,13 +17,21 @@ jwt protege rotas -> token -> verificaçao
 
 Falta:
 
-1. Devices e Device Auth
+1. Devices e Device Auth -> DONE !!!
 Implementar o CRUD de devices (dev-XXXX) e grupos. -> DONE
-Implementar autenticação de devices (ex: challenge-response com device_key).
+Implementar autenticação de devices (ex: challenge-response com device_key). -> DONE
 
 2. Blobs e Content-Addressable Storage
 Implementa endpoints para upload/download de blobs (ficheiros), identificados por hash (SHA-256).
 Garante que blobs são imutáveis e encriptados em disco.
+
+ Resumo do que falta:
+
+    Separar chave do blob da chave da org (cada blob tem AES key própria)   -> DONE
+    Implementar BlobUserKeyModel para gestão de chaves por user             -> DONE
+    Versionamento real de blobs com hash próprio por versão
+    Estrutura de pastas por org + sharding
+    Testes multi-user, revogação, rollback
 
 3. ConfigSets e Versionamento
 Implementa ConfigSets: agrupamento de blobs, versao por, hash chain, assinatura.
@@ -38,7 +46,6 @@ Criar testes automáticos para devices, blobs, configsets, ACLs.
 Atualizar o README com exemplos de uso.
 
 Resumo da ordem:
-Devices -> Falt challenge-response (Auth)
 Blobs
 ConfigSets
 ACLs

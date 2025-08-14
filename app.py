@@ -8,7 +8,7 @@ pip install flask-jwt-extended
 '''
 
 # app.py
-
+import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from models import db, UserModel
@@ -20,7 +20,19 @@ from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 from config import SECRET_KEY
 from routes.devices import Device, DeviceChallenge, DeviceVerify, Devices
 from routes.groups import Group, Groups, GroupDevice, GroupDevices
+from routes.blobs import Blob, Blobs
 
+from dotenv import load_dotenv
+
+load_dotenv("ambiente.env") 
+
+# MASTER_KEY por org (32 bytes)
+MASTER_KEY_HEX = os.environ.get("BLOB_MASTER_KEY")
+if not MASTER_KEY_HEX:
+    raise RuntimeError("BLOB_MASTER_KEY not set in environment.")
+MASTER_KEY = bytes.fromhex(MASTER_KEY_HEX)
+if len(MASTER_KEY) != 32:
+    raise RuntimeError("BLOB_MASTER_KEY must be 32 bytes (256 bits) in hex.")
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
@@ -62,6 +74,10 @@ api.add_resource(Groups, "/api/auth/orgs/<string:org_id>/groups/<string:group_id
 
 api.add_resource(GroupDevice, "/api/auth/orgs/<string:org_id>/groups/<string:group_id>/devices")
 api.add_resource(GroupDevices, "/api/auth/orgs/<string:org_id>/groups/<string:group_id>/devices/<string:device_id>")
+
+# blobs.py
+api.add_resource(Blob, "/api/auth/orgs/<org_id>/blobs/<blob_id>")
+api.add_resource(Blobs, "/api/auth/orgs/<org_id>/blobs/")
 
 
 @app.route('/')

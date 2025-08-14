@@ -170,6 +170,42 @@ def delete_user(user_id, token):
 
 
 # --------------------------
+# BLOB FUNCTIONS
+# --------------------------
+
+def upload_blob(org_id, file_path, token):
+    """
+    Faz POST para /api/auth/orgs/<org_id>/blobs/ usando requests e retorna blob_id.
+    """
+    with open(file_path, "rb") as f:
+        files = {"file": (file_path.split("/")[-1], f)}
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = requests.post(f"{BASE_URL}/auth/orgs/{org_id}/blobs/", files=files, headers=headers, verify=False)
+    
+    print(resp.status_code)
+    print(resp.text)
+
+    if resp.status_code not in (200, 201, 409):
+        raise Exception(f"Upload falhou: {resp.json()}")
+    
+    # mesmo que 409 (duplicado), retorna blob_id
+    return resp.json()["blob_id"]
+
+
+def download_blob(org_id, blob_id, token):
+    """
+    Faz GET para /api/auth/orgs/<org_id>/blobs/<blob_id> usando requests e retorna bytes do ficheiro.
+    """
+    headers = {"Authorization": f"Bearer {token}"}
+    resp = requests.get(f"{BASE_URL}/auth/orgs/{org_id}/blobs/{blob_id}", headers=headers, verify=False)
+    
+    if resp.status_code != 200:
+        raise Exception(f"Download falhou: {resp.text}")
+
+    return resp.content
+
+
+# --------------------------
 # UTILS
 # --------------------------
 
@@ -262,3 +298,16 @@ if __name__ == "__main__":
 
     print_step("15. Final users in Org2")
     get_users(org2_id, token2)
+
+    print_step("16. Cifra e Decifra")
+    # Dá erro se tentar com role 'viewer' pq n tem autorizaçao suficiente, NOICE
+    # Faz upload
+    blob_id = upload_blob(org2_id, "/home/rubencc/3ano/1o_semestre/SIO_PROJ/sio-2425-project-76758_114190_115884/delivery4/pg84.txt", token2)
+
+    # Faz download
+    conteudo_decifrado = download_blob(org2_id, blob_id, token2)
+    # Lê o ficheiro original
+    with open("/home/rubencc/3ano/1o_semestre/SIO_PROJ/sio-2425-project-76758_114190_115884/delivery4/pg84.txt", "rb") as f:
+        conteudo_original = f.read()
+    # Verifica igualdade
+    assert conteudo_decifrado == conteudo_original, "O ficheiro decifrado não coincide com o original"

@@ -101,3 +101,46 @@ class GroupModel(db.Model):
         "DeviceModel", backref="group", 
         cascade="all, delete-orphan"
     )
+
+# BLOB
+class BlobModel(db.Model):
+    __tablename__ = "blobs"
+
+    blob_id = db.Column(db.String(70), primary_key=True)  # ex: "sha256:abc123..."
+    org_id  = db.Column(db.String, db.ForeignKey("organizations.id"), nullable=False)
+    uploader_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    size = db.Column(db.Integer, nullable=False)  # tamanho em bytes
+    encrypted = db.Column(db.Boolean, default=True)
+    hash = db.Column(db.String(64), nullable=False)
+
+    uploader = db.relationship("UserModel", backref="uploaded_blobs")
+
+    def to_dict(self):
+        return {
+            "blob_id": self.blob_id,
+            "uploader_id": self.uploader_id,
+            "created_at": self.created_at.isoformat(),
+            "size": self.size,
+            "encrypted": self.encrypted
+        }
+
+class BlobUserKeyModel(db.Model):
+    __tablename__ = "blob_user_keys"
+
+    blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"), primary_key=True)
+    user_id = db.Column(db.String, db.ForeignKey("users.id"), primary_key=True)
+    encrypted_blob_key = db.Column(db.LargeBinary, nullable=False)  # AES key cifrada para esse user
+
+    blob = db.relationship("BlobModel", backref="user_keys")
+    user = db.relationship("UserModel", backref="blob_keys")
+
+
+class BlobVersionModel(db.Model):
+    __tablename__ = "blob_versions"
+    version_id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:8]}")
+    blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"))
+    uploader_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=True)
+    size = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    hash = db.Column(db.String(64), nullable=False)
