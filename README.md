@@ -33,11 +33,11 @@ Garante que blobs são imutáveis e encriptados em disco.
     Estrutura de pastas por org + sharding -> n vou ter muita coisa, só testes
     Testes multi-user, revogação, rollback -> ele ve pelos roles, dps posso criar algo para retirar, quanto tiver acls, rollback maybe...ignorar por agora !!!
 
-3. ConfigSets e Versionamento
+3. ConfigSets e Versionamento -> DONE !!!
 Implementa ConfigSets: agrupamento de blobs, versao por, hash chain, assinatura.
 Endpoints para criar/listar versões, associar a grupos/devices.
 
-4. ACLs (Access Control Lists)
+4. ACLs (Access Control Lists) -> Começar a tratar !!!
 Implementar ACLs para ConfigSets (controlo fino de permissões por user/role/device).
 Endpoints para gerir regras de ACL.
 

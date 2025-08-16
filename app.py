@@ -5,20 +5,21 @@ pip install flask flask_sqlalchemy flask_migrate bcrypt pyjwt cryptography
 pip install flask_restful
 pip install python-jose
 pip install flask-jwt-extended
+pip3 install requests
+pip install python-dotenv
 '''
 
 # app.py
 import os
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
-from models import db, UserModel
-from flask_restful import Api, Resource, reqparse, fields, marshal_with, abort
+from models import db
+from flask_restful import Api
 from routes.configSet import ConfigGetUpdate, ConfigSetCreation, ConfigSetList, ConfigSetUpdate
 from routes.user import Users, User, UserRoles
 from routes.orgs import Organizations, OrganizationMembers
 from routes.authentication import Login, Refresh, Register, Challenge
-from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
-from config import SECRET_KEY
+from flask_jwt_extended import JWTManager
+#from config import SECRET_KEY
 from routes.devices import Device, DeviceChallenge, DeviceVerify, Devices
 from routes.groups import Group, Groups, GroupDevice, GroupDevices
 from routes.blobs import Blob, Blobs
@@ -39,7 +40,7 @@ app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
 # app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-app.config["JWT_SECRET_KEY"] = SECRET_KEY
+app.config["JWT_SECRET_KEY"] = os.environ.get("SECRET_KEY")
 jwt = JWTManager(app)
 
 
