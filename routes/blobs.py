@@ -22,14 +22,16 @@ class Blobs(Resource):
     @authenticate_org(['admin', 'editor'])
     def post(self, org_id):
         current_user = get_jwt_identity()
-        file = request.files.get('file')
-        if not file:
-            return {'message': 'No file provided'}, 400
+        
+        # Lê todo o corpo como bytes
+        raw_data = request.get_data()
+        if not raw_data:
+            return {'message': 'No data provided'}, 400
 
-        # guardar upload temporariamente -> uso request.files.get('file') -> nao é muito bom para big files+-
-        # Permite ler e processar o ficheiro várias vezes sem depender do stream original da requisição
+        # Salva para um ficheiro temporário
         temp_input_path = os.path.join(BLOB_STORAGE_DIR, f"tmp_upload_{secrets.token_hex(8)}")
-        file.save(temp_input_path)
+        with open(temp_input_path, "wb") as f:
+            f.write(raw_data)
 
         # calcular hash do ficheiro original
         sha256_hash = hashlib.sha256()
@@ -96,7 +98,7 @@ class Blobs(Resource):
 
 # GET /api/auth/orgs/<org_id>/blobs/<blob_id>
 class Blob(Resource):
-    @authenticate_org(['admin', 'editor', 'viewer'])
+    @authenticate_org(['admin', 'editor'])
     def get(self, org_id, blob_id):
         current_user = get_jwt_identity()
 
@@ -114,7 +116,7 @@ class Blob(Resource):
         if not os.path.exists(encrypted_path):
             return {'message': 'Blob file missing'}, 404
 
-        # ficheiro temporário decifrado
+        # ficheiro temp decifrado
         temp_output_path = os.path.join(BLOB_STORAGE_DIR, f"tmp_download_{secrets.token_hex(8)}")
         try:
             decrypt_with_aes_stream(encrypted_path, temp_output_path, blob_key, blob.hash)
@@ -123,27 +125,18 @@ class Blob(Resource):
                 os.remove(temp_output_path)
             return {'message': 'Falha a decifrar blob'}, 400
 
-        # apagar ficheiro temporário depois de enviar
-        '''@after_this_request
+        # apagar ficheiro temp depois de enviar
+        @after_this_request
         def remove_file(response):
             try:
                 os.remove(temp_output_path)
             except Exception:
                 pass
             return response
-        '''
+        
         return send_file(
             temp_output_path,
             download_name=f"{blob_id}.bin",
             mimetype="application/octet-stream",
             as_attachment=True
         )
-
-
-
-'''
-    /api/auth/blobs/ -> POST (upload)
-    /api/auth/blobs/<blob_id> -> GET (download)
-    /api/auth/blobs/<blob_id>/versions -> listar versões
-    /api/auth/blobs/<blob_id>/versions/<version_id> -> download versão específica
-'''

@@ -13,6 +13,7 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from models import db, UserModel
 from flask_restful import Api, Resource, reqparse, fields, marshal_with, abort
+from routes.configSet import ConfigGetUpdate, ConfigSetCreation, ConfigSetList, ConfigSetUpdate
 from routes.user import Users, User, UserRoles
 from routes.orgs import Organizations, OrganizationMembers
 from routes.authentication import Login, Refresh, Register, Challenge
@@ -79,6 +80,11 @@ api.add_resource(GroupDevices, "/api/auth/orgs/<string:org_id>/groups/<string:gr
 api.add_resource(Blob, "/api/auth/orgs/<org_id>/blobs/<blob_id>")
 api.add_resource(Blobs, "/api/auth/orgs/<org_id>/blobs/")
 
+# configSet.py
+api.add_resource(ConfigSetCreation, "/api/auth/orgs/<org_id>/configset")
+api.add_resource(ConfigSetList, "/api/auth/orgs/<org_id>/configsets/<configset_id>")
+api.add_resource(ConfigSetUpdate, "/api/auth/orgs/<org_id>/configsets/<configset_id>/versions")
+api.add_resource(ConfigGetUpdate, "/api/auth/orgs/<org_id>/configsets/<configset_id>/versions/<version_num>")
 
 @app.route('/')
 def home():

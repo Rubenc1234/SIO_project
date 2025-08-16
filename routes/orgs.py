@@ -5,6 +5,8 @@ from flask_restful import Resource, reqparse, fields, marshal_with, abort
 from models import db, OrganizationModel, UserModel, UserOrganizationRole
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 
+from utils.rsa import generate_key_pair, save_keys
+
 org_args = reqparse.RequestParser()
 org_args.add_argument('name', type=str, required=True, help='Organization name cannot be empty')
 
@@ -52,6 +54,11 @@ class Organizations(Resource):
         relation = UserOrganizationRole(user_id=user.id, organization_id=org.id, role="admin")
         db.session.add(relation)
         db.session.commit()
+
+        private_key = generate_key_pair()
+        public_key = private_key.public_key()
+
+        save_keys(private_key, public_key, org.id)
         
         return org, 201
 

@@ -178,10 +178,17 @@ def upload_blob(org_id, file_path, token):
     Faz POST para /api/auth/orgs/<org_id>/blobs/ usando requests e retorna blob_id.
     """
     with open(file_path, "rb") as f:
-        files = {"file": (file_path.split("/")[-1], f)}
-        headers = {"Authorization": f"Bearer {token}"}
-        resp = requests.post(f"{BASE_URL}/auth/orgs/{org_id}/blobs/", files=files, headers=headers, verify=False)
-    
+        data = f.read()
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/octet-stream"
+        }
+        resp = requests.post(
+            f"{BASE_URL}/auth/orgs/{org_id}/blobs/",
+            data=data,   
+            headers=headers,
+            verify=False
+        )
     print(resp.status_code)
     print(resp.text)
 

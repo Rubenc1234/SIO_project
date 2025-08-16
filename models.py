@@ -136,11 +136,77 @@ class BlobUserKeyModel(db.Model):
     user = db.relationship("UserModel", backref="blob_keys")
 
 
+# Prob vai ser descartado... TURURU
 class BlobVersionModel(db.Model):
     __tablename__ = "blob_versions"
+    ## IGNORAR TABELA
     version_id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:8]}")
     blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"))
     uploader_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=True)
     size = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     hash = db.Column(db.String(64), nullable=False)
+
+
+# CONFIG_SET
+
+# ConfigSet.author_id -> criador do conjunto
+class ConfigSetModel(db.Model):
+    __tablename__ = "config_sets"
+
+    id = db.Column(db.String, primary_key=True, default=lambda: f"cs-{uuid.uuid4().hex[:8]}")
+    name = db.Column(db.String(100), nullable=False)
+    author_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=False)
+    org_id = db.Column(db.String, db.ForeignKey("organizations.id"), nullable=False)
+    group_id = db.Column(db.String, db.ForeignKey("groups.id"), nullable=True)
+    device_id = db.Column(db.String, db.ForeignKey("devices.id"), nullable=True)
+
+    group = db.relationship("GroupModel", backref="config_sets")
+    device = db.relationship("DeviceModel", backref="config_sets")
+
+    author = db.relationship("UserModel", backref="config_sets")
+    organization = db.relationship("OrganizationModel", backref="config_sets")
+    versions = db.relationship("ConfigSetVersionModel", backref="config_set", cascade="all, delete-orphan")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "author_id": self.author_id,
+            "org_id": self.org_id,
+            "group_id": self.group_id,
+            "device_id": self.device_id
+        }
+
+# ConfigSetVersion.author_id -> autor da nova versão
+class ConfigSetVersionModel(db.Model):
+    __tablename__ = "versioned_config_sets"
+
+    id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:8]}")
+    config_set_id = db.Column(db.String, db.ForeignKey("config_sets.id"), nullable=False)
+    version_number = db.Column(db.Integer, nullable=False)
+    prev_digest = db.Column(db.String(70), nullable=False)      # sha256:xxxx...
+    nonce = db.Column(db.String(64), nullable=False)
+    signature = db.Column(db.Text, nullable=False)              # RSA signature
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    author_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=True)
+    version_digest = db.Column(db.String(70), nullable=False)   # sha256 final do conjunto
+
+
+    blobs = db.relationship("ConfigSetBlobModel", backref="config_set_version", cascade="all, delete-orphan")
+    author = db.relationship("UserModel", backref="config_set_versions")
+
+    # version_number + config_set_id são únicos (garante que não existem duas versões com mesmo número no mesmo conjunto)
+    __table_args__ = (
+        db.UniqueConstraint('config_set_id', 'version_number', name='uix_configset_version'),
+    )
+
+class ConfigSetBlobModel(db.Model):
+    __tablename__ = "config_set_blobs"
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    config_set_version_id = db.Column(db.String, db.ForeignKey("versioned_config_sets.id"), nullable=False)
+    filename = db.Column(db.String, nullable=False)         # ex: "config.json"
+    blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"), nullable=False)
+
+    blob = db.relationship("BlobModel", backref="config_set_links")
