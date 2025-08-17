@@ -9,6 +9,9 @@ import hashlib
 
 db = SQLAlchemy()
 
+# back_populates são usados para relacionamentos bidirecionais
+# backref cria um relacionamento unidirecional
+
 # ROLES
 class UserOrganizationRole(db.Model):
     __tablename__ = 'user_organization_roles'
@@ -25,7 +28,7 @@ class UserOrganizationRole(db.Model):
 class UserModel(db.Model):
     __tablename__ = 'users'
 
-    id = db.Column(db.String, primary_key=True, default=lambda: f"user-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"user-{uuid.uuid4().hex[:4]}")
     username = db.Column(db.String(64), nullable=False, unique=True)
     email = db.Column(db.String(120), nullable=False, unique=True)
     password_hash = db.Column(db.String(128), nullable=False)  # bcrypt
@@ -53,7 +56,7 @@ class UserModel(db.Model):
 class OrganizationModel(db.Model):
     __tablename__ = 'organizations'
 
-    id = db.Column(db.String, primary_key=True, default=lambda: f"org-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"org-{uuid.uuid4().hex[:4]}")
     name = db.Column(db.String(100), unique=True, nullable=False)
 
     user_roles = db.relationship('UserOrganizationRole', back_populates='organization')
@@ -63,7 +66,7 @@ class OrganizationModel(db.Model):
 class DeviceModel(db.Model):
     __tablename__ = "devices"
     
-    id = db.Column(db.String, primary_key=True, default=lambda: f"dev-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"dev-{uuid.uuid4().hex[:4]}")
     device_key_hash = db.Column(db.String)  # hash da chave secreta (device_key)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -83,7 +86,7 @@ class DeviceModel(db.Model):
 class GroupModel(db.Model):
     __tablename__ = "groups"
 
-    id = db.Column(db.String, primary_key=True, default=lambda: f"group-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"group-{uuid.uuid4().hex[:4]}")
     name = db.Column(db.String)
 
     org_id = db.Column(db.String, db.ForeignKey("organizations.id"))
@@ -138,7 +141,7 @@ class BlobUserKeyModel(db.Model):
 class BlobVersionModel(db.Model):
     __tablename__ = "blob_versions"
     ## IGNORAR TABELA
-    version_id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:8]}")
+    version_id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:4]}")
     blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"))
     uploader_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=True)
     size = db.Column(db.Integer, nullable=False)
@@ -152,7 +155,7 @@ class BlobVersionModel(db.Model):
 class ConfigSetModel(db.Model):
     __tablename__ = "config_sets"
 
-    id = db.Column(db.String, primary_key=True, default=lambda: f"cs-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"cs-{uuid.uuid4().hex[:4]}")
     name = db.Column(db.String(100), nullable=False)
     author_id = db.Column(db.String, db.ForeignKey("users.id"), nullable=False)
     org_id = db.Column(db.String, db.ForeignKey("organizations.id"), nullable=False)
@@ -180,7 +183,7 @@ class ConfigSetModel(db.Model):
 class ConfigSetVersionModel(db.Model):
     __tablename__ = "versioned_config_sets"
 
-    id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:8]}")
+    id = db.Column(db.String, primary_key=True, default=lambda: f"ver-{uuid.uuid4().hex[:4]}")
     config_set_id = db.Column(db.String, db.ForeignKey("config_sets.id"), nullable=False)
     version_number = db.Column(db.Integer, nullable=False)
     prev_digest = db.Column(db.String(70), nullable=False)      # sha256:xxxx...

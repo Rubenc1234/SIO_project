@@ -40,7 +40,7 @@ class Users(Resource):
             return {"message": "Parâmetro 'organization_id' obrigatório"}, 400
 
         import re
-        if not re.fullmatch(r"org-[0-9a-f]{8}", org_id):
+        if not re.fullmatch(r"org-[0-9a-f]{4}", org_id):
             return {"message": "organization_id inválido"}, 400
 
         # Verifica se user tem papel nessa org

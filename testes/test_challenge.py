@@ -22,20 +22,13 @@ password = "Pass1234"
 resp = requests.post(f"{BASE_URL}/challenge", json={"email": email}, verify=False)
 nonce = resp.json()["nonce"]
 
-# 2. Gera hash temporário
-# server armazena 2 hash, bcrypt e sha256
-password_sha256 = hashlib.sha256(password.encode()).hexdigest()
-# 2x hash para evitar atauqes de replay, da sempre valor != por causa do nonce
-temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
-
-# 3. Faz login
+# 2. Faz login
 resp = requests.post(f"{BASE_URL}/login", json={
     "email": email,
     "nonce": nonce,
-    "password_hash": temp_hash
+    "password": password
 }, verify=False)
 print(resp.json())
-
 
 
 email = "user2@example.com"
