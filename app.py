@@ -15,7 +15,7 @@ from flask import Flask
 from models import db
 from flask_restful import Api
 from routes.configSet import ConfigGetUpdate, ConfigSetCreation, ConfigSetList, ConfigSetUpdate
-from routes.user import Users, User, UserRoles
+from routes.user import Users, User
 from routes.orgs import Organizations, OrganizationMembers
 from routes.authentication import Login, Refresh, Register, Challenge
 from flask_jwt_extended import JWTManager
@@ -51,7 +51,8 @@ api = Api(app)
 # user.py
 api.add_resource(Users, '/api/users/')
 api.add_resource(User, '/api/users/<string:id>')
-api.add_resource(UserRoles, "/api/users/<string:id>/roles")
+# Nota: foi removido, mas deixo para dps se quiser fazer algo...(lista roles de um user)
+# api.add_resource(UserRoles, "/api/users/<string:id>/roles")
 
 # Orgs.py
 api.add_resource(Organizations, '/api/organizations/')

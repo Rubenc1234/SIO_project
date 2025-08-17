@@ -8,8 +8,9 @@
 2º criar dummy data (thunder Client)
 (dps usar script python para isso, etc..., com comandos, etc...) !!! -> necessario !!!
 
-(quando for mudar o numero de XXXX de 8 para 4, ir o usera.py mudar uma verificaçao)
+(quando for mudar o numero de XXXX de 8 para 4, ir o usera.py mudar uma verificaçao) -> DONE !!!
 (veriifcar funçao GET do UserRoles)
+(criar testes para refresh_token)
 
 Em produção, o ideal é guardar nonces num store com TTL nativo (Redis) e não num dicionário em memória (escala, multi-processo, reinícios, etc.). -> Clean dos Nonces
 

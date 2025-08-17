@@ -94,6 +94,7 @@ class Users(Resource):
         return user, 201
 
 class User(Resource):
+    # NECESSARIO TESTAR !!!
     @jwt_required()
     @marshal_with(userFields)
     def get(self, id):
@@ -138,6 +139,7 @@ class User(Resource):
 
             args = user_update_args.parse_args()
 
+            # verifica se quer mudar o nome/mail e verifica se já existe
             if args["username"] and args["username"] != user.username:
                 if UserModel.query.filter_by(username=args["username"]).first():
                     return {"message": "Username já existe."}, 409
@@ -178,9 +180,7 @@ class User(Resource):
             if current_user_id != id and not set(user_org_ids).intersection(admin_org_ids):
                 return {"message": "Não tens permissão para apagar este utilizador."}, 403
 
-            # faz tudo numa só vez, não consulta +1 vez a DB
-            # ajuda a procurar todos roles, etc... para eleminar, evita cinsultas extras
-            user = UserModel.query.options(joinedload(UserModel.organization_roles)).filter_by(id=id).first()
+            user = UserModel.query.filter_by(id=id).first()
             if not user:
                 return {"message": "Utilizador não encontrado."}, 404
 
@@ -192,43 +192,3 @@ class User(Resource):
         except Exception as e:
             # Captura erros inesperados para não mostrar stack trace enorme
             return {"message": "Erro interno no servidor."}, 500
-    
-
-class UserRoles(Resource):
-    @jwt_required()
-    def get(self, id):
-        current_user_id = get_jwt_identity()
-
-        user = (
-            UserModel.query
-            .options(joinedload(UserModel.organization_roles).joinedload(UserOrganizationRole.organization))
-            .filter_by(id=id)
-            .first()
-        )
-        if not user:
-            abort(404, "User not found")
-        
-        # Obtem org_ids do user alvo
-        user_org_ids = [role.organization_id for role in user.organization_roles]
-
-        # Obtem roles do user atual que sejam admin em qualquer org do user alvo
-        admin_roles = UserOrganizationRole.query.filter(
-            UserOrganizationRole.user_id == current_user_id,
-            UserOrganizationRole.role == 'admin',
-            UserOrganizationRole.organization_id.in_(user_org_ids)
-        ).all()
-
-        if current_user_id != id and not admin_roles:
-            abort(403, "Apenas admins e próprio user podem ver os papéis do user")
-
-
-        roles_info = [
-            {
-                "organization_id": role.organization_id,
-                "organization_name": role.organization.name,
-                "role": role.role
-            }
-            for role in user.organization_roles
-        ]
-
-        return {"user_id": id, "roles": roles_info}, 200

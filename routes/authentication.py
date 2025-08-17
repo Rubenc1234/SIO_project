@@ -44,13 +44,13 @@ login_challenge_args.add_argument('nonce', type=str, required=True)
 class Login(Resource):
     def post(self):
         cleanup_nonces()
-        data = request.get_json()
-        print("DEBUG LOGIN DATA:", data)
-        email = data.get("email")
-        nonce = data.get("nonce")
+        args = login_challenge_args.parse_args()
+        print("DEBUG LOGIN DATA:", args)
+        email = args["email"]
+        nonce = args["nonce"]
         if is_rate_limited(email):
             return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
-        password = data.get("password")
+        password = args["password"]
 
         # ele pega o novo e remove -> uso único
         nonce_info = NONCES.pop(email, None)
@@ -115,4 +115,4 @@ class Refresh(Resource):
             "message": "Token atualizado",
             "Access_token": new_access_token
         })
-    
+# acrescentar um 200 OK, dps pros testes

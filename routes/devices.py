@@ -23,9 +23,12 @@ def authenticate_org(roles_required):
         roles_required = [roles_required]  # garante que é lista mesmo se passar string
 
     def decorator(f):
-        @wraps(f)
+        @wraps(f)       # recebe funçao original(f) -> (get ou post), mantem dados da original
         @jwt_required()
         def wrapper(*args, **kwargs):
+            # f(*args, **kwargs) -> chama a funçao original com os argumentos
+            # args -> lista de argumentos posicional
+            # kwargs -> dicionario
             user_id = get_jwt_identity()
             org_id = kwargs.get('org_id')
             user = UserModel.query.get(user_id)
