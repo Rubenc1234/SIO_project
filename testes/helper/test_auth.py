@@ -43,14 +43,9 @@ def login(email, password):
         return None, None
     nonce = resp.json()["nonce"]
 
-    # 2. Calcula o hash
-    password_sha256 = hashlib.sha256(password.encode()).hexdigest()
-    temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
-
-    # 3. Faz login
     resp = requests.post(
         f"{BASE_URL}/auth/login",
-        json={"email": email, "nonce": nonce, "password_hash": temp_hash},
+        json={"email": email, "nonce": nonce, "password": password},
         verify=False
     )
     print(f"Login '{email}': {resp.status_code} - {resp.text}")

@@ -50,7 +50,7 @@ class Login(Resource):
         nonce = data.get("nonce")
         if is_rate_limited(email):
             return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
-        client_hash = data.get("password_hash")
+        password = data.get("password")
 
         # ele pega o novo e remove -> uso único
         nonce_info = NONCES.pop(email, None)
@@ -63,12 +63,7 @@ class Login(Resource):
         if not user:
             return {"message": "User não encontrado"}, 404
 
-        # Valida usando SHA256(password) armazenado
-        stored_sha256 = user.password_sha256
-        expected_hash = hashlib.sha256((stored_sha256 + nonce).encode()).hexdigest()
-
-        # compara o hash esperado com o hash do cliente
-        if expected_hash != client_hash:
+        if not user.check_password(password):
             return {"message": "Senha inválida"}, 401
 
         token = generate_token(

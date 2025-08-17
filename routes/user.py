@@ -82,7 +82,7 @@ class Users(Resource):
             return {"message": "User não pertence à organização informada"}, 403
         
         if role != "admin":
-            abort(403, description="Apenas admins podem listar users desta organização")
+            abort(403, description="Apenas admins podem criar users desta organização")
 
         user = create_user(
             username=args["username"],
