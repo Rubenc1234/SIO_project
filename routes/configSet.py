@@ -56,7 +56,7 @@ class ConfigSetCreation(Resource):
 # GET /api/auth/orgs/<string:org_id>/configsets/{configset_id}
 # Response: 200 OK
 class ConfigSetList(Resource):
-    @authenticate_org(['admin', 'editor', "viewer"])
+    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True)
     def get(self, org_id, configset_id):
 
         # Verifica se o config set existe e pertence à organização
@@ -92,7 +92,7 @@ class ConfigSetList(Resource):
                 "created_at": version.created_at.isoformat(),
                 "author": {
                     "id": version.author.id if version.author else None,
-                    "name": version.author.name if version.author else None
+                    "name": version.author.username if version.author else None
                 }
             })
 
@@ -130,6 +130,7 @@ class ConfigSetUpdate(Resource):
 
         # 3 - Calcula o version_digest
         digest_input = args['prev'] + args['nonce']
+        # Concatenar prev_digest + nonce + (filename + blob_hash) de todos os blobs -> blockchain
         for fname, fhash in sorted(args['blobs'].items()):
             digest_input += fname + fhash
         version_digest = "sha256:" + hashlib.sha256(digest_input.encode()).hexdigest()
@@ -138,14 +139,16 @@ class ConfigSetUpdate(Resource):
         private_key = load_private_key(org_id)  # implementa pra ler o arquivo da pasta /keys/org_id/private_key.pem
 
         # 🔹 5 - Assinar o version_digest
+        # https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/#signing
         signature_bytes = private_key.sign(
-            version_digest.encode(),
+            version_digest.encode(),            # .encode(): converte string ("sha256:") para bytes antes de assinar.
             padding.PSS(
                 mgf=padding.MGF1(hashes.SHA256()),
                 salt_length=padding.PSS.MAX_LENGTH
             ),
             hashes.SHA256()
         )
+        #Base64: apenas para transportar no JSON
         signature_b64 = base64.b64encode(signature_bytes).decode()
 
         # 6 - Cria a nova versão
@@ -183,7 +186,7 @@ class ConfigSetUpdate(Resource):
 # GET /api/auth/orgs/<string:org_id>/configsets/{configset_id}/versions/{version_num}
 # Response: 200 OK
 class ConfigGetUpdate(Resource):
-    @authenticate_org(['admin', 'editor', "viewer"])
+    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True)
     def get(self, org_id, configset_id, version_num):
         # 1 - Buscar a versão específica
         version = ConfigSetVersionModel.query.filter_by(

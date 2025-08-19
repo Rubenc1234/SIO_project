@@ -15,7 +15,7 @@ def encrypt_blob_key_for_user(blob_key: bytes, org_id: str) -> bytes:
     aesgcm = AESGCM(org_key)            # AES em modo Galois/Counter (GCM
     nonce = secrets.token_bytes(12)     # evitar duplicados (se a cifra for a mesma)
     wrapped = aesgcm.encrypt(nonce, blob_key, None)
-    return nonce + wrapped              # key wrapping
+    return nonce + wrapped              # devolve nonce + ciphertext+tag (key wrapping)
 
 def decrypt_blob_key_for_user(wrapped_key: bytes, org_id: str) -> bytes:
     org_key = derive_org_key(org_id)
@@ -23,7 +23,7 @@ def decrypt_blob_key_for_user(wrapped_key: bytes, org_id: str) -> bytes:
     nonce, ct = wrapped_key[:12], wrapped_key[12:]
     return aesgcm.decrypt(nonce, ct, None)
 
-# Gera uma chave AES específica por organização, derivada da master key + org_id
+# Gera uma chave AES específica por organização
 def derive_org_key(org_id) -> bytes:
     # poe tudo em bytes
     if isinstance(MASTER_KEY, str):
@@ -36,7 +36,8 @@ def derive_org_key(org_id) -> bytes:
     else:
         org_bytes = org_id
 
-    return hashlib.sha256(mk_bytes + org_bytes).digest() # digest() -> devolve o resultado final em bytes brutos (32bytes), HEX (64bytes)
+    # digest() -> bytes (32B) = chave AES final derivada da master_key + org_id (concatenação)
+    return hashlib.sha256(mk_bytes + org_bytes).digest()
 
 # AESGCM -> tag de autenticaçao no final da cifra (integridade++)
 
@@ -60,8 +61,11 @@ def encrypt_with_aes_stream(input_path: str, output_path: str, key: bytes):
             nonce = secrets.token_bytes(12)
             encrypted = aesgcm.encrypt(nonce, block, None)
             # guardar nonce (12B) + tamanho do bloco cifrado (4B) + dados cifrados
-            # e.x: [NONCE-12B][SIZE-4B][CIPHERTEXT-50B][NONCE-12B][SIZE-4B][CIPHERTEXT-...]
-            # necessario para dps decifrar
+            # e.x: [NONCE-12B][SIZE-4B][CIPHERTEXT+TAG][NONCE-12B][SIZE-4B][CIPHERTEXT-...]
+            # necessario para dps decifrar -> nonce, size
+
+            #  Size = 23 → b'\x00\x00\x00\x17' -> tamanho do bloco cifrado -> armazenado em 4 bytes
+            # qwertyuiop12        00 00 00 17        <23 bytes de dados cifrados>
             f_out.write(nonce)
             f_out.write(len(encrypted).to_bytes(4, "big"))
             f_out.write(encrypted)
@@ -78,8 +82,11 @@ def decrypt_with_aes_stream(input_path: str, output_path: str, key: bytes, expec
             nonce = f_in.read(12)
             if not nonce:
                 break
+            # 00 00 00 1B
             size_bytes = f_in.read(4)
+            # passa a enc_size = 27 bytes (ciphertext + tag)
             enc_size = int.from_bytes(size_bytes, "big")
+            # le exatamente o size
             encrypted = f_in.read(enc_size)
             decrypted = aesgcm.decrypt(nonce, encrypted, None)
             sha256_hash.update(decrypted)

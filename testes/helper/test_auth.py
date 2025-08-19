@@ -33,6 +33,7 @@ def register_user(username, email, password):
 
 def login(email, password):
     # 1. Pede o nonce
+    print_step("1 - Solicitar challenge (nonce) para o user")
     resp = requests.post(
         f"{BASE_URL}/auth/challenge",
         json={"email": email},
@@ -43,6 +44,7 @@ def login(email, password):
         return None, None
     nonce = resp.json()["nonce"]
 
+    print_step("2 - Login com nonce e email/senha")
     resp = requests.post(
         f"{BASE_URL}/auth/login",
         json={"email": email, "nonce": nonce, "password": password},

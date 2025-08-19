@@ -2,7 +2,10 @@
 # utils/validators.py
 
 import re
+import secrets
 import time
+
+from flask import abort
 
 def validate_email(email: str) -> bool:
     regex = r'^[\w\.-]+@[\w\.-]+\.\w+$'
@@ -11,7 +14,7 @@ def validate_email(email: str) -> bool:
 def password_strength(password: str) -> bool:
     return len(password) >= 8 and any(c.isdigit() for c in password)
 
-from models import UserModel, UserOrganizationRole
+from models import DeviceModel, UserModel, UserOrganizationRole
 
 def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
     """
@@ -52,5 +55,19 @@ def cleanup_nonces():
     for email in expired:
         del NONCES[email]
 
+
 def validate_device_key(key):
     return isinstance(key, str) and len(key) >= 10
+
+
+# ainda nao usada...
+def validate_device(org_id, device_id, token):
+    device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
+    if not device:
+        abort(404, message="Device não encontrado")
+    
+    # comparar hash/token
+    if not secrets.compare_digest(device.secret_key, token):
+        abort(403, message="Token do device inválido")
+    
+    return device

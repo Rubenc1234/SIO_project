@@ -6,12 +6,18 @@ import hashlib
 import secrets
 from flask import after_this_request, request, send_file
 from flask_restful import Resource
-from flask_jwt_extended import get_jwt_identity
-from models import BlobUserKeyModel, UserModel, UserOrganizationRole, db, BlobModel, BlobVersionModel
+from flask_jwt_extended import get_jwt, get_jwt_identity
+from models import BlobDeviceKeyModel, BlobUserKeyModel, UserModel, UserOrganizationRole, db, BlobModel, BlobVersionModel
 from routes.devices import authenticate_org
 from utils.crypto import encrypt_with_aes_stream, decrypt_blob_key_for_user, derive_org_key, decrypt_with_aes_stream
+from utils.validators import validate_device_key
 
 BLOB_STORAGE_DIR = 'blob_storage/'
+
+# gera blob_key aleatório para cada blob, para dps o cifrar
+# dps cifra-se a chave com SHA256(master_key + org_id)
+# e guarda na DB para cada user da org
+# (para dps decifrar o blob)
 
 # random 256-bit AES
 def generate_blob_key():
@@ -28,7 +34,7 @@ class Blobs(Resource):
         if not raw_data:
             return {'message': 'No data provided'}, 400
 
-        # Salva para um ficheiro temporário
+        # Salva para um ficheiro temporário (para n ter q ir ao request sempre, se a msg for muito grande)
         temp_input_path = os.path.join(BLOB_STORAGE_DIR, f"tmp_upload_{secrets.token_hex(8)}")
         with open(temp_input_path, "wb") as f:
             f.write(raw_data)
@@ -91,6 +97,22 @@ class Blobs(Resource):
                 user_id=user.id,
                 encrypted_blob_key=wrapped
             ))
+        
+        # chave do blob cifrada para cada device da org
+        from models import DeviceModel
+        org_devices = (
+            DeviceModel.query
+            .filter(DeviceModel.org_id == org_id)
+            .all()
+        )
+        for device in org_devices:
+            # gera a versão cifrada para o device
+            wrapped_device = encrypt_blob_key_for_user(blob_key, org_id)
+            db.session.add(BlobDeviceKeyModel(
+                blob_id=blob_id,
+                device_id=device.id,
+                encrypted_blob_key=wrapped_device
+            ))
 
         db.session.commit()
 
@@ -98,15 +120,22 @@ class Blobs(Resource):
 
 # GET /api/auth/orgs/<org_id>/blobs/<blob_id>
 class Blob(Resource):
-    @authenticate_org(['admin', 'editor'])
+    @authenticate_org(['admin', 'editor'], allow_device=True)
     def get(self, org_id, blob_id):
-        current_user = get_jwt_identity()
 
         blob = BlobModel.query.filter_by(blob_id=blob_id, org_id=org_id).first()
         if not blob:
             return {'message': 'Blob não encontrado'}, 404
 
-        buk = BlobUserKeyModel.query.filter_by(blob_id=blob_id, user_id=current_user).first()
+        jwt_data = get_jwt()
+        current_identity = get_jwt_identity()
+
+        if jwt_data.get("type") == "device":
+            buk = BlobDeviceKeyModel.query.filter_by(blob_id=blob_id, device_id=current_identity).first()
+            print(f"Device {current_identity} trying to access blob {blob_id}")
+        else:
+            buk = BlobUserKeyModel.query.filter_by(blob_id=blob_id, user_id=current_identity).first()
+            print(f"User {current_identity} trying to access blob {blob_id}")
         if not buk:
             return {'message': 'Sem permissão'}, 403
 
@@ -134,6 +163,10 @@ class Blob(Resource):
                 pass
             return response
         
+        # suporta ficheiros grandes (streaming controlado pelo send_file)
+        # mimetype="application/octet-stream": indica dados binários genéricos
+        # as_attachment=True: força o browser a descarregar em vez de abrir inline
+        # (evita que o browser tente abrir como texto, PDF, etc.)
         return send_file(
             temp_output_path,
             download_name=f"{blob_id}.bin",

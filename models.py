@@ -136,6 +136,16 @@ class BlobUserKeyModel(db.Model):
     blob = db.relationship("BlobModel", backref="user_keys")
     user = db.relationship("UserModel", backref="blob_keys")
 
+class BlobDeviceKeyModel(db.Model):
+    __tablename__ = "blob_device_keys"
+
+    blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"), primary_key=True)
+    device_id = db.Column(db.String, db.ForeignKey("devices.id"), primary_key=True)
+    encrypted_blob_key = db.Column(db.LargeBinary, nullable=False)
+
+    blob = db.relationship("BlobModel", backref="device_keys")
+    device = db.relationship("DeviceModel", backref="blob_dev_keys")
+
 
 # Prob vai ser descartado... TURURU
 class BlobVersionModel(db.Model):

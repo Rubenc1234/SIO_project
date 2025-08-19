@@ -8,7 +8,7 @@ from flask import jsonify
 from models import UserModel, DeviceModel, db
 from datetime import timedelta
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
-from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt, verify_jwt_in_request
 from config import NONCES, NONCE_EXPIRY
 import hashlib
 from flask import request
@@ -18,35 +18,54 @@ device_creation_args = reqparse.RequestParser()
 device_creation_args.add_argument('device_key', type=str, required=True, help='Device key cannot be empty')
 
 
-def authenticate_org(roles_required):
-    if not isinstance(roles_required, list):
-        roles_required = [roles_required]  # garante que é lista mesmo se passar string
+def authenticate_org(roles_required=None, allow_device=False):
+    """
+    Autentica usuários ou devices.
+    - roles_required: lista de roles permitidas para usuários
+    - allow_device: se True, aceita devices autenticados via JWT
+    """
+    if roles_required and not isinstance(roles_required, list):
+        roles_required = [roles_required]
 
     def decorator(f):
-        @wraps(f)       # recebe funçao original(f) -> (get ou post), mantem dados da original
-        @jwt_required()
+        @wraps(f)
         def wrapper(*args, **kwargs):
-            # f(*args, **kwargs) -> chama a funçao original com os argumentos
-            # args -> lista de argumentos posicional
-            # kwargs -> dicionario
-            user_id = get_jwt_identity()
-            org_id = kwargs.get('org_id')
-            user = UserModel.query.get(user_id)
-            if not user:
-                return {"message": "User not found"}, 404
-            
-            orgs_lst = [rel.organization for rel in user.organization_roles]
-            if not orgs_lst:
-                return {"message": "User não pertence a nenhuma organização"}, 403
-            
-            if org_id not in [org.id for org in orgs_lst]:
-                return {"message": "User não pertence à organização informada"}, 403
+            org_id = kwargs.get("org_id")
+            if not org_id:
+                return {"message": "org_id não informado"}, 400
 
-            user_roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
-            if not any(role in user_roles for role in roles_required):
-                return {"message": f"User needs one of the following roles: {', '.join(roles_required)}"}, 403
+            # verifica JWT (user ou device)
+            verify_jwt_in_request()
+            identity = get_jwt_identity()  # pode ser user_id ou device_id
 
-            return f(*args, **kwargs)
+            # tenta encontrar o usuário
+            user = UserModel.query.get(identity)
+            if user:
+                orgs_lst = [rel.organization for rel in user.organization_roles]
+                if org_id not in [org.id for org in orgs_lst]:
+                    return {"message": "User não pertence à organização informada"}, 403
+
+                if roles_required:
+                    user_roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
+                    if not any(role in user_roles for role in roles_required):
+                        return {"message": f"User precisa de um dos seguintes papéis: {', '.join(roles_required)}"}, 403
+
+                # autenticado como usuário
+                return f(*args, **kwargs)
+
+            # se não é user, tenta device
+            if allow_device:
+                # token do header Authorization já validado pelo verify_jwt_in_request()
+                device_id = identity
+                device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
+                if not device:
+                    return {"message": "Device não encontrado ou não pertence à organização"}, 404
+
+                # aqui o JWT já garante que o device passou pelo challenge/verify
+                return f(*args, **kwargs)
+
+            return {"message": "Não autorizado"}, 403
+
         return wrapper
     return decorator
 
@@ -76,7 +95,8 @@ class Device(Resource):
         device_key_hash = hashlib.sha256(device_key.encode()).hexdigest()
         existing_device = DeviceModel.query.filter_by(device_key_hash=device_key_hash, org_id=org_id).first()
         if existing_device: 
-            return {"message": "Device já existe com essa chave"}, 409
+            return {"message": "Não foi possível criar o device"}, 409
+
         
         # Cria o novo device
         new_device = DeviceModel(device_key_hash=hashlib.sha256(device_key.encode()).hexdigest(), org_id=org_id)
@@ -202,5 +222,8 @@ class DeviceVerify(Resource):
             return {"message": "Invalid signature"}, 403
 
         # Gera JWT para o device
-        token = create_access_token(identity=args["device_id"])
+        token = create_access_token(
+            identity=args["device_id"],
+            additional_claims={"type": "device"}
+        )
         return {"token": token}, 200
