@@ -56,7 +56,7 @@ class ConfigSetCreation(Resource):
 # GET /api/auth/orgs/<string:org_id>/configsets/{configset_id}
 # Response: 200 OK
 class ConfigSetList(Resource):
-    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True)
+    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True, acl_required=["READ", "ADMIN"])
     def get(self, org_id, configset_id):
 
         # Verifica se o config set existe e pertence à organização
@@ -108,7 +108,7 @@ configSet_update_args.add_argument('blobs', type=dict, required=True, help='blob
 # Body: {"nonce": "n1...", "prev": "sha256:p1...", "version": "3", "blobs": {"config.json": "sha256:a1...", "authorized\_keys": "sha256:b2..."}}
 # Response: 201 Created - {"version": 3, "author": "user-X", "signature": "RSA:XXX"}
 class ConfigSetUpdate(Resource):
-    @authenticate_org(['admin', 'editor'])
+    @authenticate_org(['admin', 'editor'], acl_required=["ADMIN", "WRITE"])
     def post(self, org_id, configset_id):
         args = configSet_update_args.parse_args()
 
@@ -186,7 +186,7 @@ class ConfigSetUpdate(Resource):
 # GET /api/auth/orgs/<string:org_id>/configsets/{configset_id}/versions/{version_num}
 # Response: 200 OK
 class ConfigGetUpdate(Resource):
-    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True)
+    @authenticate_org(['admin', 'editor', "viewer"], allow_device=True, acl_required=["READ", "WRITE", "ADMIN"])
     def get(self, org_id, configset_id, version_num):
         # 1 - Buscar a versão específica
         version = ConfigSetVersionModel.query.filter_by(

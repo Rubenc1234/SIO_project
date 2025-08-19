@@ -5,6 +5,8 @@ import hashlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import secrets
 
+# https://cryptography.io/en/latest/hazmat/primitives/aead/#cryptography.hazmat.primitives.ciphers.aead.AESGCM
+
 # MASTER_KEY por org (32 bytes)
 MASTER_KEY = os.environ.get("BLOB_MASTER_KEY")
 

@@ -14,6 +14,7 @@ import os
 from flask import Flask
 from models import db
 from flask_restful import Api
+from routes.acls import ConfigSetAcls
 from routes.configSet import ConfigGetUpdate, ConfigSetCreation, ConfigSetList, ConfigSetUpdate
 from routes.user import Users, User
 from routes.orgs import Organizations, OrganizationMembers
@@ -79,14 +80,18 @@ api.add_resource(GroupDevice, "/api/auth/orgs/<string:org_id>/groups/<string:gro
 api.add_resource(GroupDevices, "/api/auth/orgs/<string:org_id>/groups/<string:group_id>/devices/<string:device_id>")
 
 # blobs.py
-api.add_resource(Blob, "/api/auth/orgs/<org_id>/blobs/<blob_id>")
-api.add_resource(Blobs, "/api/auth/orgs/<org_id>/blobs/")
+api.add_resource(Blob, "/api/auth/orgs/<string:org_id>/blobs/<string:blob_id>")
+api.add_resource(Blobs, "/api/auth/orgs/<string:org_id>/blobs/")
 
 # configSet.py
-api.add_resource(ConfigSetCreation, "/api/auth/orgs/<org_id>/configset")
-api.add_resource(ConfigSetList, "/api/auth/orgs/<org_id>/configsets/<configset_id>")
-api.add_resource(ConfigSetUpdate, "/api/auth/orgs/<org_id>/configsets/<configset_id>/versions")
-api.add_resource(ConfigGetUpdate, "/api/auth/orgs/<org_id>/configsets/<configset_id>/versions/<version_num>")
+api.add_resource(ConfigSetCreation, "/api/auth/orgs/<string:org_id>/configset")
+api.add_resource(ConfigSetList, "/api/auth/orgs/<string:org_id>/configsets/<string:configset_id>")
+api.add_resource(ConfigSetUpdate, "/api/auth/orgs/<string:org_id>/configsets/<string:configset_id>/versions")
+api.add_resource(ConfigGetUpdate, "/api/auth/orgs/<string:org_id>/configsets/<string:configset_id>/versions/<string:version_num>")
+
+# acls.py
+api.add_resource(ConfigSetAcls, "/api/auth/orgs/<string:org_id>/configsets/<string:configset_id>/acls")
+
 
 @app.route('/')
 def home():

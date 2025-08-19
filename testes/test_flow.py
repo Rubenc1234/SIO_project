@@ -1,5 +1,6 @@
 # testes/test_flow.py
 
+from testes.helper.test_acls import create_update_acls
 from testes.helper.test_auth import print_step, clean_db, register_user, login, refresh_access_token
 from testes.helper.test_configSet import create_configset, create_configset_version, get_configset, get_configset_version
 from testes.helper.test_users import add_user_to_org, get_users, update_user, delete_user
@@ -126,7 +127,7 @@ if __name__ == "__main__":
     token3, refresh3 = login("user3@example.com", pwd)
     download_blob_no_permission(org1_id, blob_id, token3)
 
-    print_step("22. Download blob e remover e voltar a procurar")
+    print_step("21.7 Download blob e remover e voltar a procurar")
     conteudo_decifrado = download_blob(org1_id, blob_id, token1)
 
     with open("/home/rubencc/3ano/epoca_especial/testes/data/pg84.txt", "rb") as f:
@@ -141,14 +142,15 @@ if __name__ == "__main__":
     # Config_Set
     # ----------------------------
 
-    print_step("21.9 Criar grupo e dispositivo para ConfigSet (anteriores foram eleminados)")
+    print_step("22.0 Criar grupo e dispositivo para ConfigSet (anteriores foram eleminados)")
     group_id = test_create_group(org1_id, token1)
     new_device_id = test_create_device(org1_id, token1)
 
     print_step("22. Criar ConfigSet em Org1")
     cs_id = create_configset(org1_id, "firewall-config", group_id, new_device_id, token1)
 
-    print_step("23. Buscar ConfigSet")
+    print_step("23. Buscar ConfigSet e dar ACLS para poder obter")
+    create_update_acls(org1_id, cs_id, user1_id, "ADMIN", token1)
     get_configset(org1_id, cs_id, token1)
 
     print_step("24. Criar versão inicial do ConfigSet (v1)")
@@ -195,5 +197,3 @@ if __name__ == "__main__":
     print_step("30. Buscar ConfigSet com device")
     get_configset(org1_id, cs_id, device_token)
     get_configset_version(org1_id, cs_id, 2, device_token)
-
-    # entender o dic mandado dos config sets melhor

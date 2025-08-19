@@ -5,7 +5,7 @@ import time
 import uuid
 from flask_restful import Resource, reqparse
 from flask import jsonify
-from models import UserModel, DeviceModel, db
+from models import ConfigSetPermissionModel, UserModel, DeviceModel, db
 from datetime import timedelta
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt, verify_jwt_in_request
@@ -18,7 +18,7 @@ device_creation_args = reqparse.RequestParser()
 device_creation_args.add_argument('device_key', type=str, required=True, help='Device key cannot be empty')
 
 
-def authenticate_org(roles_required=None, allow_device=False):
+def authenticate_org(roles_required=None, allow_device=False, acl_required=None):
     """
     Autentica usuários ou devices.
     - roles_required: lista de roles permitidas para usuários
@@ -31,6 +31,7 @@ def authenticate_org(roles_required=None, allow_device=False):
         @wraps(f)
         def wrapper(*args, **kwargs):
             org_id = kwargs.get("org_id")
+            configset_id = kwargs.get("configset_id")
             if not org_id:
                 return {"message": "org_id não informado"}, 400
 
@@ -41,16 +42,29 @@ def authenticate_org(roles_required=None, allow_device=False):
             # tenta encontrar o usuário
             user = UserModel.query.get(identity)
             if user:
+                # 1 - garante que o usuário pertence à org
                 orgs_lst = [rel.organization for rel in user.organization_roles]
                 if org_id not in [org.id for org in orgs_lst]:
                     return {"message": "User não pertence à organização informada"}, 403
 
+                # 2 - se for ACL baseado em configset, verificar antes dos roles
+                if acl_required and configset_id:
+                    acl = ConfigSetPermissionModel.query.filter_by(
+                        config_set_id=configset_id,
+                        user_id=identity
+                    ).first()
+                    if not acl or acl.permission.upper() not in [p.upper() for p in (acl_required if isinstance(acl_required, list) else [acl_required])]:
+                        return {"message": f"User não tem permissão {acl_required} nesse config set"}, 403
+
+                    # ACL OK → ignora roles_required
+                    return f(*args, **kwargs)
+
+                # 3 - se não houver ACL requerida, cai no fluxo de roles
                 if roles_required:
                     user_roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
                     if not any(role in user_roles for role in roles_required):
                         return {"message": f"User precisa de um dos seguintes papéis: {', '.join(roles_required)}"}, 403
 
-                # autenticado como usuário
                 return f(*args, **kwargs)
 
             # se não é user, tenta device

@@ -9,8 +9,8 @@ import hashlib
 
 db = SQLAlchemy()
 
-# back_populates são usados para relacionamentos bidirecionais
-# backref cria um relacionamento unidirecional
+# back_populates é necessário criar relacionamento nas 2 tabelas
+# backref cria automaticamente a outra ponta do relacionamento
 
 # ROLES
 class UserOrganizationRole(db.Model):
@@ -221,3 +221,14 @@ class ConfigSetBlobModel(db.Model):
     blob_id = db.Column(db.String, db.ForeignKey("blobs.blob_id"), nullable=False)
 
     blob = db.relationship("BlobModel", backref="config_set_links")
+
+
+class ConfigSetPermissionModel(db.Model):
+    __tablename__ = "config_set_permissions"
+
+    user_id = db.Column(db.String, db.ForeignKey("users.id"), primary_key=True)
+    config_set_id = db.Column(db.String, db.ForeignKey("config_sets.id"), primary_key=True)
+    permission = db.Column(db.String(20), nullable=False)  # ex: 'read', 'write', 'admin'
+
+    user = db.relationship("UserModel", backref="config_set_permissions")
+    config_set = db.relationship("ConfigSetModel", backref="user_permissions")
