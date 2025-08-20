@@ -12,6 +12,8 @@ db = SQLAlchemy()
 # back_populates é necessário criar relacionamento nas 2 tabelas
 # backref cria automaticamente a outra ponta do relacionamento
 
+# uuid : aumenta a privacidade, evita previsibilidade e dificultar enumeração de IDs
+
 # ROLES
 class UserOrganizationRole(db.Model):
     __tablename__ = 'user_organization_roles'
@@ -31,7 +33,7 @@ class UserModel(db.Model):
     id = db.Column(db.String, primary_key=True, default=lambda: f"user-{uuid.uuid4().hex[:4]}")
     username = db.Column(db.String(64), nullable=False, unique=True)
     email = db.Column(db.String(120), nullable=False, unique=True)
-    password_hash = db.Column(db.String(128), nullable=False)  # bcrypt
+    password_hash = db.Column(db.String(128), nullable=False)  # bcrypt -> impossivel reverter
     
     organization_roles = db.relationship(
         'UserOrganizationRole',

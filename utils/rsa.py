@@ -72,6 +72,7 @@ def save_keys(private_key, public_key, org_name_or_id):
     org_folder = os.path.join("keys", org_name_or_id)
     os.makedirs(org_folder, exist_ok=True)  # cria a pasta se não existir
 
+    # https://cryptography.io/en/latest/hazmat/primitives/asymmetric/serialization/#cryptography.hazmat.primitives.serialization.PrivateFormat.PKCS8
     # Serializar a chave privada
     private_pem = private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
@@ -79,6 +80,7 @@ def save_keys(private_key, public_key, org_name_or_id):
         encryption_algorithm=serialization.NoEncryption()
     )
 
+    # https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
     # Serializar a chave pública
     public_pem = public_key.public_bytes(
         encoding=serialization.Encoding.PEM,
@@ -96,6 +98,8 @@ def save_keys(private_key, public_key, org_name_or_id):
         f.write(public_pem)
 
     print(f"Chaves salvas em '{org_folder}': private_key.pem e public_key.pem")
+
+
 
 def load_private_key(org_id):
     with open(f"keys/{org_id}/private_key.pem", "rb") as key_file:

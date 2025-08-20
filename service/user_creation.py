@@ -27,7 +27,9 @@ def create_user(username, email, password, role=None, organization_id=None):
     db.session.flush()  # para garantir user.id
 
     if organization_id != None:
-        relation = UserOrganizationRole(user_id=user.id, organization_id=organization_id, role=role or 'None')
+        if role not in VALID_ROLES:
+            abort(400, "Role inválido. Deve ser admin, editor ou viewer.")
+        relation = UserOrganizationRole(user_id=user.id, organization_id=organization_id, role=role)
         db.session.add(relation)
     db.session.commit()
 

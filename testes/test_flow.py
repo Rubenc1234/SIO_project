@@ -139,7 +139,7 @@ if __name__ == "__main__":
     #download_blob_missing_file(org1_id, blob_id, token1)
 
     # ----------------------------
-    # Config_Set
+    # Config_Set + ACLS
     # ----------------------------
 
     print_step("22.0 Criar grupo e dispositivo para ConfigSet (anteriores foram eleminados)")

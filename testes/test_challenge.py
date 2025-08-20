@@ -7,6 +7,8 @@
 '''
 
 import urllib3
+
+from testes.helper.test_auth import register_user
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 import time
@@ -30,6 +32,7 @@ resp = requests.post(f"{BASE_URL}/login", json={
 }, verify=False)
 print(resp.json())
 
+register_user("user2", "user2@example.com", password)
 
 email = "user2@example.com"
 wrong_password = "WrongPass123"
@@ -43,12 +46,12 @@ def get_nonce(email):
         return None
 
 def try_login(email, password, nonce):
-    password_sha256 = hashlib.sha256(password.encode()).hexdigest()
-    temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
+    #password_sha256 = hashlib.sha256(password.encode()).hexdigest()
+    #temp_hash = hashlib.sha256((password_sha256 + nonce).encode()).hexdigest()
     resp = requests.post(f"{BASE_URL}/login", json={
         "email": email,
         "nonce": nonce,
-        "password_hash": temp_hash
+        "password": password
     }, verify=False)
     print(f"Login attempt: {resp.status_code} {resp.text}")
 

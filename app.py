@@ -7,6 +7,7 @@ pip install python-jose
 pip install flask-jwt-extended
 pip3 install requests
 pip install python-dotenv
+...ver requirements...
 '''
 
 # app.py
@@ -29,7 +30,7 @@ from dotenv import load_dotenv
 
 load_dotenv("ambiente.env") 
 
-# MASTER_KEY por org (32 bytes)
+# MASTER_KEY por org (32 bytes, 64 caracteres HEX) -> openssl rand -hex 32
 MASTER_KEY_HEX = os.environ.get("BLOB_MASTER_KEY")
 if not MASTER_KEY_HEX:
     raise RuntimeError("BLOB_MASTER_KEY not set in environment.")
