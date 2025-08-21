@@ -20,8 +20,8 @@ device_creation_args.add_argument('device_key', type=str, required=True, help='D
 
 def authenticate_org(roles_required=None, allow_device=False, acl_required=None):
     """
-    Autentica usuários ou devices.
-    - roles_required: lista de roles permitidas para usuários
+    Autentica users ou devices.
+    - roles_required: lista de roles permitidas para users
     - allow_device: se True, aceita devices autenticados via JWT
     """
     if roles_required and not isinstance(roles_required, list):
@@ -39,10 +39,22 @@ def authenticate_org(roles_required=None, allow_device=False, acl_required=None)
             verify_jwt_in_request()
             identity = get_jwt_identity()  # pode ser user_id ou device_id
 
-            # tenta encontrar o usuário
+            claims = get_jwt()  # buscar o "type"
+            # se não é device, tenta user
+            if claims.get("type") == "device" and allow_device:
+                # token do header Authorization já validado pelo verify_jwt_in_request()
+                device_id = identity
+                device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
+                if not device:
+                    return {"message": "Device não encontrado ou não pertence à organização"}, 404
+
+                # aqui o JWT já garante que o device passou pelo challenge/verify
+                return f(*args, **kwargs)
+
+            # tenta encontrar o user
             user = UserModel.query.get(identity)
             if user:
-                # 1 - garante que o usuário pertence à org
+                # 1 - garante que o user pertence à org
                 orgs_lst = [rel.organization for rel in user.organization_roles]
                 if org_id not in [org.id for org in orgs_lst]:
                     return {"message": "User não pertence à organização informada"}, 403
@@ -59,23 +71,12 @@ def authenticate_org(roles_required=None, allow_device=False, acl_required=None)
                     # ACL OK → ignora roles_required
                     return f(*args, **kwargs)
 
-                # 3 - se não houver ACL requerida, cai no fluxo de roles
+                # 3 - se não houver ACL, verifica os roles
                 if roles_required:
                     user_roles = [rel.role for rel in user.organization_roles if rel.organization_id == org_id]
                     if not any(role in user_roles for role in roles_required):
                         return {"message": f"User precisa de um dos seguintes papéis: {', '.join(roles_required)}"}, 403
 
-                return f(*args, **kwargs)
-
-            # se não é user, tenta device
-            if allow_device:
-                # token do header Authorization já validado pelo verify_jwt_in_request()
-                device_id = identity
-                device = DeviceModel.query.filter_by(id=device_id, org_id=org_id).first()
-                if not device:
-                    return {"message": "Device não encontrado ou não pertence à organização"}, 404
-
-                # aqui o JWT já garante que o device passou pelo challenge/verify
                 return f(*args, **kwargs)
 
             return {"message": "Não autorizado"}, 403
@@ -159,7 +160,7 @@ class Devices(Resource):
             new_device_key_hash = hashlib.sha256(new_device_key.encode()).hexdigest()
             existing_device = DeviceModel.query.filter_by(device_key_hash=new_device_key_hash, org_id=org_id).first()
             if existing_device and existing_device.id != device.id:
-                return {"message": "Já existe um device com essa chave"}, 409
+                return {"message": "Não foi possível criar o device"}, 409
             
             device.device_key_hash = new_device_key_hash
         

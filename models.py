@@ -214,6 +214,7 @@ class ConfigSetVersionModel(db.Model):
         db.UniqueConstraint('config_set_id', 'version_number', name='uix_configset_version'),
     )
 
+# config e as suas versões podem ter varios blobs
 class ConfigSetBlobModel(db.Model):
     __tablename__ = "config_set_blobs"
 

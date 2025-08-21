@@ -50,9 +50,9 @@ def test_create_group(org_id, token):
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
-    # Dependendo do backend, pode dar 400 ou 409 — ajustar conforme implementação
+
     print(f"Response status: {resp.status_code} - {resp.text}")
-    assert resp.status_code in [400, 409]
+    assert resp.status_code == 409
 
     return group_id
 
@@ -109,7 +109,7 @@ def test_delete_group(org_id, token, group_id):
         verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
-    assert resp.status_code in [200, 204]  # dependendo do backend
+    assert resp.status_code == 204
 
     print("Teste deletar grupo inexistente (deve falhar)")
     resp = requests.delete(

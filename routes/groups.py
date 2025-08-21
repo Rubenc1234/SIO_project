@@ -62,6 +62,7 @@ group_update_args = reqparse.RequestParser()
 group_update_args.add_argument('name', type=str, required=True, help='Group name cannot be empty')
 
 class Groups(Resource):
+    # update group
     @authenticate_org(['admin', 'editor'])
     def patch(self, org_id, group_id):
         args = group_update_args.parse_args()
@@ -109,6 +110,10 @@ class GroupDevice(Resource):
         if not device:
             return {"message": "Device not found"}, 404
 
+        # devices(relação em GroupModel)-> devices.group_id (DeviceModel)
+        # Associa o device ao grupo.
+        # O SQLAlchemy traduz este append em: device.group_id = group.id
+        # (ou seja, actualiza a FK na tabela devices, não cria um novo registo).
         group.devices.append(device)
         db.session.commit()
 

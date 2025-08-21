@@ -79,7 +79,6 @@ class ConfigSetList(Resource):
             },
             "device": {
                 "id": config_set.device.id if config_set.device else None,
-                #"name": config_set.device.username if config_set.device else None
             },
             # Lista de versões (metadata)
             "versions": []
@@ -136,7 +135,7 @@ class ConfigSetUpdate(Resource):
         version_digest = "sha256:" + hashlib.sha256(digest_input.encode()).hexdigest()
 
         # 🔹 4 - Carregar chave privada da organização
-        private_key = load_private_key(org_id)  # implementa pra ler o arquivo da pasta /keys/org_id/private_key.pem
+        private_key = load_private_key(org_id)  # pra ler o key da pasta /keys/org_id/private_key.pem
 
         # 🔹 5 - Assinar o version_digest
         # https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/#signing
