@@ -1,6 +1,7 @@
 # config.py
 
 # tempo do token de login (em minutos)
+# para testar refresh token -> 0.07
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 # ORg Roles

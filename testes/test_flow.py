@@ -8,7 +8,7 @@ from testes.helper.test_orgs import create_org, get_orgs, add_existing_user_to_o
 from testes.helper.test_blobs import download_blob_missing_file, download_blob_no_permission, download_blob_not_found, upload_blob, download_blob, upload_blob_duplicate
 from testes.helper.test_devices import test_create_device, test_list_devices, test_get_device, test_update_device, test_delete_device
 from testes.helper.test_groups import test_create_group, test_list_groups, test_update_group, test_delete_group, test_add_device_to_group, test_remove_device_from_group, test_add_nonexistent_device
-from testes.helper.test_deviceAuth import test_device_challenge_response, test_device_challenge_invalid, test_create_device2
+from testes.helper.test_deviceAuth import test_device_challenge_expired, test_device_challenge_response, test_device_challenge_invalid, test_create_device2
 
 import hashlib
 import requests
@@ -198,3 +198,5 @@ if __name__ == "__main__":
     print_step("30. Buscar ConfigSet com device")
     get_configset(org1_id, cs_id, device_token)
     get_configset_version(org1_id, cs_id, 2, device_token)
+
+    test_device_challenge_expired(device_id, device_key)

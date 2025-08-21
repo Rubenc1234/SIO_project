@@ -5,6 +5,7 @@ import requests
 from app import app
 from models import db
 from testes.helper.test_auth import print_step, clean_db
+from config import NONCE_EXPIRY
 
 BASE_URL = "https://127.0.0.1:5000/api"
 HEADERS = {"Content-Type": "application/json"}
@@ -97,7 +98,7 @@ def test_device_challenge_invalid(device_id, device_key):
     assert resp_verify.status_code == 403
 
 
-def test_device_challenge_expired(device_id, device_key, NONCE_EXPIRY):
+def test_device_challenge_expired(device_id, device_key, NONCE_EXPIRY=NONCE_EXPIRY):
     import time
     print_step("Teste: enviar hash após nonce expirar deve falhar")
     resp = requests.post(

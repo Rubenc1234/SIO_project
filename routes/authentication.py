@@ -115,4 +115,3 @@ class Refresh(Resource):
             "message": "Token atualizado",
             "Access_token": new_access_token
         })
-# acrescentar um 200 OK, dps pros testes
