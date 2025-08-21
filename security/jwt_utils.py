@@ -15,23 +15,3 @@ def generate_refresh_token(identity, extra_data=None):
         identity=identity,
         additional_claims=extra_data or {}
     )
-
-
-'''
-import jwt
-from datetime import datetime, timedelta, timezone
-from config import ACCESS_TOKEN_EXPIRE_MINUTES, SECRET_KEY
-
-def generate_token(payload: dict, duracao_token = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)):
-    payload['exp'] = datetime.now(timezone.utc) + duracao_token
-    return jwt.encode(payload, SECRET_KEY, algorithm='HS256')
-
-def decode_token(token: str):
-    try:
-        return jwt.decode(token, SECRET_KEY, algorithms=['HS256'])
-    except jwt.ExpiredSignatureError:
-        return None
-    except jwt.InvalidTokenError:
-        return None
-'''
-

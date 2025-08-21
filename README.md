@@ -1,53 +1,122 @@
-# sio-2425-special-project-Rubenc1234
+# SDCS - Secure Device Configuration Service
+
+**Aluno:** Ruben
+**nmec:** 114190
+**Projeto:** Special Season / SIO-2425  
+
+Este projeto implementa um **serviço centralizado de configuração segura para dispositivos**, com suporte a multi-tenancy, versionamento de configuração (ConfigSets), armazenamento imutável de blobs, controle de acesso baseado em roles e ACLs, e autenticação de usuários e dispositivos.
+
+---
+
+## 1. Requisitos
+
+- Python 3.11+
+- pip  
+- SQLite (default, usado para testes)
+- OpenSSL (para geração de chaves)
+
+---
+
+## 2. Setup do Ambiente
+
+1. Criar e ativar o ambiente virtual:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate  # Linux/macOS
+venv\Scripts\activate     # Windows
+```
+
+2. Instalar dependencias:
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Criar Banco de Dados:
+
+```bash
+python3 create_db.py
+```
+
+4. Variàveis de ambiente:
+
+```
+# ambiente.env
+BLOB_MASTER_KEY=<64 caracteres hex>
+SECRET_KEY=<sua_secret_para_jwt>
+```
 
 
-0º ambiente virtual -> tem o requirements.txt
+5. Testes automáticos:
 
-1º rodar create_db.py para criar DB
+> **Nota:** (nao esquecer de ter ambiente virtual ativo...)
 
-2º criar dummy data (thunder Client)
-(dps usar script python para isso, etc..., com comandos, etc...) !!! -> necessario !!!
+```bash
+python3 -m testes.test_flow             # funcionalidades gerais
+python3 -m testes.test_expire_token     # refresh token / expiração
+python3 -m testes.challenge             # brute force login
+```
+---
 
-(quando for mudar o numero de XXXX de 8 para 4, ir o usera.py mudar uma verificaçao) -> DONE !!!
-(veriifcar funçao GET do UserRoles)
-(criar testes para refresh_token)
+# Estrutura do projeto
 
-Em produção, o ideal é guardar nonces num store com TTL nativo (Redis) e não num dicionário em memória (escala, multi-processo, reinícios, etc.). -> Clean dos Nonces
+```
+sio-2425-special-project-Rubenc1234/
+├── app.py                  # Inicialização da API Flask
+├── models.py               # Definição das tabelas (SQLAlchemy)
+├── config.py               # Configurações (token, roles, nonces, login attempts)
+├── create_db.py            # Criação inicial do banco de dados
+├── requirements.txt        # Dependências
+├── utils/                  
+│   ├── rsa.py              # Gera e salva chaves RSA
+│   ├── crypto.py           # Criptografia e decriptação de dados
+│   └── validators.py       # Validações de email, senha, login attempts
+├── service/
+│   ├── user_creation.py    # Criar User
+│   └── config_creation.py  # Criar ConfigSets
+├── security/               
+│   └── jwt_utils.py        # Geração de access/refresh tokens
+├── routes/                 
+│   ├── user.py             # CRUD de usuários com roles e permissões
+│   └── ...                 # Outros endpoints (blobs, configsets, etc)
+├── blobs_storage/          # Armazenamento local de blobs (content-addressable)
+├── keys/                   
+│   └── Org_id/             # Chaves RSA das Orgs
+└── testes/                 
+    ├── helper/             
+    └── test_flow           # Script principal de testes
+```
+> **Nota:** A pasta `helper` contém funções que envolvem requests HTTP, como login, criação de usuários ou dispositivos, e retornam respostas prontas para os testes, evitando repetição de código.
 
-jwt protege rotas -> token -> verificaçao
+---
 
-Falta:
+# Endpoints
 
-1. Devices e Device Auth -> DONE !!!
-Implementar o CRUD de devices (dev-XXXX) e grupos. -> DONE
-Implementar autenticação de devices (ex: challenge-response com device_key). -> DONE
+| Recurso                   | Endpoint                                                                      | Método           |
+| ------------------------- | ----------------------------------------------------------------------------- | ---------------- |
+| Users                     | `/api/users/`                                                                 | GET/POST         |
+| User                      | `/api/users/<id>`                                                             | GET/PATCH/DELETE |
+| Organizações              | `/api/organizations/`                                                         | GET/POST         |
+| Membros da Org            | `/api/organizations/<org_id>/members`                                         | POST             |
+| Login                     | `/api/auth/login`                                                             | POST             |
+| Refresh Token             | `/api/auth/refresh`                                                           | POST             |
+| Registro                  | `/api/auth/register`                                                          | POST             |
+| User Challenge            | `/api/auth/challenge`                                                         | POST             |
+| Device Challenge          | `/api/device/auth/challenge`                                                  | POST             |
+| Device Verify             | `/api/device/auth/verify`                                                     | POST             |
+| Devices                   | `/api/auth/orgs/<org_id>/devices`                                             | GET/POST         |
+| Device específico         | `/api/auth/orgs/<org_id>/devices/<device_id>`                                 | GET/DELETE/PATCH |
+| Groups                    | `/api/auth/orgs/<org_id>/groups`                                              | POST/GET         |
+| Group específico          | `/api/auth/orgs/<org_id>/groups/<group_id>`                                   | PATCH/DELETE     |
+| Devices em Group          | `/api/auth/orgs/<org_id>/groups/<group_id>/devices`                           | POST             |
+| Device específico em Group| `/api/auth/orgs/<org_id>/groups/<group_id>/devices/<device_id>`               | DELETE           |
+| Blobs                     | `/api/auth/orgs/<org_id>/blobs/`                                              | POST             |
+| Blob específico           | `/api/auth/orgs/<org_id>/blobs/<blob_id>`                                     | GET              |
+| ConfigSets                | `/api/auth/orgs/<org_id>/configset`                                           | POST             |
+| ConfigSet List            | `/api/auth/orgs/<org_id>/configsets/<configset_id>`                           | GET              |
+| ConfigSet Version         | `/api/auth/orgs/<org_id>/configsets/<configset_id>/versions`                  | POST             |
+| ConfigSet Version Detalhe | `/api/auth/orgs/<org_id>/configsets/<configset_id>/versions/<version_num>`    | GET              |
+| ACLs ConfigSet            | `/api/auth/orgs/<org_id>/configsets/<configset_id>/acls`                      | POST             |
 
-2. Blobs e Content-Addressable Storage
-Implementa endpoints para upload/download de blobs (ficheiros), identificados por hash (SHA-256).
-Garante que blobs são imutáveis e encriptados em disco.
-
- Resumo do que falta:
-
-    Separar chave do blob da chave da org (cada blob tem AES key própria)   -> DONE
-    Implementar BlobUserKeyModel para gestão de chaves por user             -> DONE
-    Versionamento real de blobs com hash próprio por versão -> ConfigSet
-    Estrutura de pastas por org + sharding -> n vou ter muita coisa, só testes
-    Testes multi-user, revogação, rollback -> ele ve pelos roles, dps posso criar algo para retirar, quanto tiver acls, rollback maybe...ignorar por agora !!!
-
-3. ConfigSets e Versionamento -> DONE !!!
-Implementa ConfigSets: agrupamento de blobs, versao por, hash chain, assinatura.
-Endpoints para criar/listar versões, associar a grupos/devices.
-
-4. ACLs (Access Control Lists) -> Começar a tratar !!!
-Implementar ACLs para ConfigSets (controlo fino de permissões por user/role/device).
-Endpoints para gerir regras de ACL.
-
-5. Testes e Documentação
-Criar testes automáticos para devices, blobs, configsets, ACLs.
-Atualizar o README com exemplos de uso.
-
-Resumo da ordem:
-Blobs
-ConfigSets
-ACLs
-Testes/documentação
+---

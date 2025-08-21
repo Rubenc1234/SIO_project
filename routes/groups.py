@@ -18,6 +18,7 @@ from routes.devices import authenticate_org
 group_creation_args = reqparse.RequestParser()
 group_creation_args.add_argument('name', type=str, required=True, help='Group name cannot be empty')
 
+# /api/auth/orgs/<org_id>/groups
 class Group(Resource):
     @authenticate_org(['admin', 'editor', 'viewer'])
     # listar devices, todos podem...(role e mesma org)
@@ -61,6 +62,7 @@ class Group(Resource):
 group_update_args = reqparse.RequestParser()
 group_update_args.add_argument('name', type=str, required=True, help='Group name cannot be empty')
 
+# /api/auth/orgs/<org_id>/groups/<group_id>
 class Groups(Resource):
     # update group
     @authenticate_org(['admin', 'editor'])
@@ -94,8 +96,7 @@ class Groups(Resource):
 device_add_args = reqparse.RequestParser()
 device_add_args.add_argument('device_id', type=str, required=True, help='Device ID required')
 
-# /orgs/{org_id}/groups/{group_id}/devices
-# device_id ta no body (json)
+# /api/auth/orgs/<org_id>/groups/<group_id>/devices
 class GroupDevice(Resource):
     @authenticate_org(['admin', 'editor'])
     def post(self, org_id, group_id):
@@ -124,7 +125,7 @@ class GroupDevice(Resource):
         }, 200
 
 class GroupDevices(Resource):
-# /orgs/{org_id}/groups/{group_id}/devices/{device_id}
+# /api/auth/orgs/<org_id>/groups/<group_id>/devices/<device_id>
     @authenticate_org('admin')
     def delete(self, org_id, group_id, device_id):
         group = GroupModel.query.filter_by(id=group_id, org_id=org_id).first()

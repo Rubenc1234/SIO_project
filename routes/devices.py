@@ -86,7 +86,7 @@ def authenticate_org(roles_required=None, allow_device=False, acl_required=None)
 
 
 # criar e listar devices
-# /api/auth/orgs/{org_id}/devices
+# /api/auth/orgs/<org_id>/devices
 class Device(Resource):
     @authenticate_org('admin')
     def get(self, org_id):
@@ -125,7 +125,7 @@ device_update_args.add_argument('device_key', type=str, required=False, help='De
 
 
 # ver detalhes do device, eleminar e editar
-# /api/auth/orgs/{org_id}/devices/{device_id}
+# /api/auth/orgs/<org_id>/devices/<device_id>
 class Devices(Resource):
     @authenticate_org('admin')
     def get(self, org_id, device_id):
@@ -196,10 +196,7 @@ class Devices(Resource):
         Se não bater → falha.
 '''
 
-# só se usa o token recebido para casos onde device comunica sozinho
-# ou seja, comunica com o backend, com comandos, etc...
-# por agora entao nao preciso usa-lo...
-
+# /api/device/auth/challenge
 class DeviceChallenge(Resource):
     def post(self):
         parser = reqparse.RequestParser()
@@ -214,6 +211,7 @@ class DeviceChallenge(Resource):
         NONCES[args["device_id"]] = (nonce, time.time())
         return {"nonce": nonce}, 200
 
+# /api/device/auth/verify
 class DeviceVerify(Resource):
     def post(self):
         parser = reqparse.RequestParser()

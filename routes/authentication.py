@@ -18,6 +18,7 @@ import time
 from utils.validators import is_rate_limited
 from utils.validators import cleanup_nonces
 
+# /api/auth/challenge
 class Challenge(Resource):
     def post(self):
         cleanup_nonces()
@@ -41,6 +42,7 @@ login_challenge_args.add_argument('email', type=str, required=True)
 login_challenge_args.add_argument('password', type=str, required=True)
 login_challenge_args.add_argument('nonce', type=str, required=True)
 
+# /api/auth/login
 class Login(Resource):
     def post(self):
         cleanup_nonces()
@@ -89,6 +91,7 @@ register_args.add_argument('password', type=str, required=True)
 #register_args.add_argument('organization_id', type=str, required=True)
 #register_args.add_argument('role', type=str, required=False)
 
+# /api/auth/register
 class Register(Resource):
     def post(self):
         args = register_args.parse_args()
@@ -100,6 +103,7 @@ class Register(Resource):
         return {"message": "Utilizador registado com sucesso", "id": user.id}, 201
 
 
+# /api/auth/refresh
 class Refresh(Resource):
     @jwt_required(refresh=True)
     def post(self):

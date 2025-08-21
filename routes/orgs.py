@@ -15,6 +15,7 @@ org_fields = {
     'name': fields.String
 }
 
+# /api/organizations/
 class Organizations(Resource):
     # listar orgs do user
     @jwt_required()
@@ -67,6 +68,7 @@ add_member_args = reqparse.RequestParser()
 add_member_args.add_argument('user_id', type=str, required=True, help="User ID não pode estar vazio")
 add_member_args.add_argument('role', type=str, required=True, help="Role não pode estar vazia")
 
+# /api/organizations/<org_id>/members
 class OrganizationMembers(Resource):
     @jwt_required()
     def post(self, org_id):

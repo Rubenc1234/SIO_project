@@ -28,6 +28,7 @@ userFields = {
     'organization_ids': fields.List(fields.String),
 }
 
+# api/users
 class Users(Resource):
     @jwt_required()
     def get(self):
@@ -93,6 +94,7 @@ class Users(Resource):
         )
         return user, 201
 
+# /api/users/<id>
 class User(Resource):
     # NECESSARIO TESTAR !!!
     @jwt_required()
