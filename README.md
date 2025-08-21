@@ -78,7 +78,7 @@ sio-2425-special-project-Rubenc1234/
 ├── security/               
 │   └── jwt_utils.py        # Geração de access/refresh tokens
 ├── routes/                 
-│   ├── user.py             # CRUD de usuários com roles e permissões
+│   ├── user.py             # CRUD de utilizadores com roles e permissões
 │   └── ...                 # Outros endpoints (blobs, configsets, etc)
 ├── blobs_storage/          # Armazenamento local de blobs (content-addressable)
 ├── keys/                   
@@ -87,7 +87,7 @@ sio-2425-special-project-Rubenc1234/
     ├── helper/             
     └── test_flow           # Script principal de testes
 ```
-> **Nota:** A pasta `helper` contém funções que envolvem requests HTTP, como login, criação de usuários ou dispositivos, e retornam respostas prontas para os testes, evitando repetição de código.
+> **Nota:** A pasta `helper` contém funções que envolvem requests HTTP, como login, criação de utilizadores ou dispositivos, e retornam respostas prontas para os testes, evitando repetição de código.
 
 ---
 
