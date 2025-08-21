@@ -4,7 +4,7 @@
 **nmec:** 114190
 **Projeto:** Special Season / SIO-2425  
 
-Este projeto implementa um **serviço centralizado de configuração segura para dispositivos**, com suporte a multi-tenancy, versionamento de configuração (ConfigSets), armazenamento imutável de blobs, controle de acesso baseado em roles e ACLs, e autenticação de usuários e dispositivos.
+Este projeto implementa um **serviço centralizado de configuração segura para dispositivos**, com suporte a multi-tenancy, versionamento de configuração (ConfigSets), armazenamento imutável de blobs, controle de acesso baseado em roles e ACLs, e autenticação de utilizadores e dispositivos.
 
 ---
 
