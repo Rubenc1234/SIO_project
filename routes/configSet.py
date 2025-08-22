@@ -35,7 +35,7 @@ config_set_fields = {
 # Body: {"name": "my-firewall-config", "group": "group-X", "device": "dev-"}
 # Response: 201 Created - {"id": "cs-...", "name": "my-firewall-config", "author": "user-X"}
 class ConfigSetCreation(Resource):
-    @authenticate_org(['admin', 'editor'])
+    @authenticate_org(['admin'])
     @marshal_with(config_set_fields)
     def post(self, org_id):
         current_user = get_jwt_identity()

@@ -44,7 +44,7 @@ python3 create_db.py
 ```
 # ambiente.env
 BLOB_MASTER_KEY=<64 caracteres hex>
-SECRET_KEY=<sua_secret_para_jwt>
+SECRET_KEY=<chave_secret_para_jwt>
 ```
 
 
