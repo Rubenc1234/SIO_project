@@ -18,6 +18,7 @@ import os
 import json
 import base64
 import argparse
+from cryptography.hazmat.primitives.asymmetric import padding
 
 def generate_key_pair(key_size: int = 2048):
     """Generate RSA key pair"""
@@ -107,3 +108,26 @@ def load_private_key(org_id):
             key_file.read(),
             password=None
         )
+
+def load_public_key(org_id):
+    pub_path = f"keys/{org_id}/public_key.pem"
+    with open(pub_path, "rb") as f:
+        return serialization.load_pem_public_key(f.read())
+
+
+def verify_signature(org_id, version_digest: str, signature_b64: str) -> bool:
+    pub_key = load_public_key(org_id)
+    signature = base64.b64decode(signature_b64)
+    try:
+        pub_key.verify(
+            signature,
+            version_digest.encode(),
+            padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()),
+                salt_length=padding.PSS.MAX_LENGTH
+            ),
+            hashes.SHA256()
+        )
+        return True
+    except Exception:
+        return False

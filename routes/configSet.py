@@ -15,7 +15,7 @@ from flask_restful import Resource, reqparse, fields, marshal_with, abort
 from service.create_config import create_config
 from flask_restful import fields, marshal
 from models import db
-from utils.rsa import load_private_key
+from utils.rsa import load_private_key, verify_signature
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives import hashes
 
@@ -204,6 +204,10 @@ class ConfigGetUpdate(Resource):
             }
             for blob in version.blobs
         ]
+
+        if not verify_signature(org_id, version.version_digest, version.signature):
+            abort(400, message="Signature invalid!")
+
 
         # 3 - Retornar metadados
         return {

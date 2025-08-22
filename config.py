@@ -2,7 +2,7 @@
 
 # tempo do token de login (em minutos)
 # para testar refresh token -> 0.07
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+ACCESS_TOKEN_EXPIRE_MINUTES = 0.07
 
 # ORg Roles
 VALID_ROLES = ["admin", "editor", "viewer"]
