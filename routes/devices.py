@@ -12,7 +12,7 @@ from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identi
 from config import NONCES, NONCE_EXPIRY
 import hashlib
 from flask import request
-from utils.validators import validate_device_key
+from utils.validators import is_device_rate_limited, validate_device_key
 
 device_creation_args = reqparse.RequestParser()
 device_creation_args.add_argument('device_key', type=str, required=True, help='Device key cannot be empty')
@@ -218,6 +218,9 @@ class DeviceVerify(Resource):
         parser.add_argument("device_id", type=str, required=True)
         parser.add_argument("hash", type=str, required=True)
         args = parser.parse_args()
+
+        if is_device_rate_limited(args["device_id"]):
+            return {"message": "Muitas tentativas. Aguarde antes de tentar novamente."}, 429
 
         if args["device_id"] not in NONCES:
             return {"message": "No challenge found"}, 400

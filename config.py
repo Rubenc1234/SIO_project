@@ -2,7 +2,7 @@
 
 # tempo do token de login (em minutos)
 # para testar refresh token -> 0.07
-ACCESS_TOKEN_EXPIRE_MINUTES = 0.07
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 # ORg Roles
 VALID_ROLES = ["admin", "editor", "viewer"]
@@ -15,3 +15,7 @@ NONCE_EXPIRY = 120  # segundos
 LOGIN_ATTEMPTS = {}  # email -> [timestamps]
 MAX_ATTEMPTS = 5
 ATTEMPT_WINDOW = 60  # segundos
+
+DEVICE_ATTEMPTS = {}        # { device_id: [(timestamp1), (timestamp2), ...] }
+DEVICE_RATE_LIMIT = 5       # número máximo de tentativas
+DEVICE_RATE_WINDOW = 60     # em segundos (ex: 5 tentativas por minuto)

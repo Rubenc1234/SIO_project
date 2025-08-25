@@ -30,7 +30,7 @@ def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
         return role.role
     return None
 
-from config import MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
+from config import DEVICE_ATTEMPTS, DEVICE_RATE_LIMIT, DEVICE_RATE_WINDOW, MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
 
 # tentativas de login, num periodo de tempo
 def is_rate_limited(email):
@@ -47,6 +47,22 @@ def is_rate_limited(email):
     LOGIN_ATTEMPTS[email] = attempts
     return False
 
+
+def is_device_rate_limited(device_id):
+    now = time.time()
+    attempts = DEVICE_ATTEMPTS.get(device_id, [])
+
+    # Remove tentativas antigas fora da janela
+    attempts = [ts for ts in attempts if now - ts < DEVICE_RATE_WINDOW]
+
+    if len(attempts) >= DEVICE_RATE_LIMIT:
+        DEVICE_ATTEMPTS[device_id] = attempts
+        return True
+
+    # Registra a nova tentativa
+    attempts.append(now)
+    DEVICE_ATTEMPTS[device_id] = attempts
+    return False
 
 def cleanup_nonces():
     now = time.time()

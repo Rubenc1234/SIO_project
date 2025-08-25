@@ -1,6 +1,6 @@
 '''
 python -m venv venv
-source venv/bin/activate  # Linux/macOS
+source venv/bin/activate
 pip install flask flask_sqlalchemy flask_migrate bcrypt pyjwt cryptography
 pip install flask_restful
 pip install python-jose
@@ -99,5 +99,6 @@ def home():
     return '<h1> hello world </h1>'
 
 if __name__ == '__main__':
+    # openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
     app.run(debug=True, ssl_context=('cert.pem', 'key.pem'))
     #app.run(debug=True)
