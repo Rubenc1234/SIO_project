@@ -8,7 +8,7 @@ from models import UserModel
 from utils.validators import validate_email
 from security.jwt_utils import generate_token, generate_refresh_token
 from datetime import timedelta
-from config import ACCESS_TOKEN_EXPIRE_MINUTES
+from config import ACCESS_TOKEN_EXPIRE_MINUTES, MIN_LOGIN_TIME
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from config import NONCES, NONCE_EXPIRY
 import hashlib
@@ -29,7 +29,7 @@ class Challenge(Resource):
 
         user = UserModel.query.filter_by(email=email).first()
         if not user:
-            return {"message": "User não encontrado"}, 404
+            return {"message": "Algo correu mal"}, 404
 
         # Gera string aleatória em hex
         nonce = os.urandom(16).hex()
@@ -45,34 +45,60 @@ login_challenge_args.add_argument('nonce', type=str, required=True)
 # /api/auth/login
 class Login(Resource):
     def post(self):
+        start_time = time.time()  # início do cálculo do timing
         cleanup_nonces()
         args = login_challenge_args.parse_args()
         print("DEBUG LOGIN DATA:", args)
+
         email = args["email"]
         nonce = args["nonce"]
-        if is_rate_limited(email):
-            return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
         password = args["password"]
 
-        # ele pega o novo e remove -> uso único
+        # Rate limiting
+        if is_rate_limited(email):
+            elapsed = time.time() - start_time
+            if elapsed < MIN_LOGIN_TIME:
+                time.sleep(MIN_LOGIN_TIME - elapsed)
+            return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
+
+        # Pega e remove nonce (uso único)
         nonce_info = NONCES.pop(email, None)
         if not nonce_info or nonce_info[0] != nonce:
+            elapsed = time.time() - start_time
+            if elapsed < MIN_LOGIN_TIME:
+                time.sleep(MIN_LOGIN_TIME - elapsed)
             return {"message": "Challenge inválido ou expirado"}, 400
         if time.time() - nonce_info[1] > NONCE_EXPIRY:
+            elapsed = time.time() - start_time
+            if elapsed < MIN_LOGIN_TIME:
+                time.sleep(MIN_LOGIN_TIME - elapsed)
             return {"message": "Challenge expirado"}, 400
 
         user = UserModel.query.filter_by(email=email).first()
         if not user:
-            return {"message": "User não encontrado"}, 404
+            elapsed = time.time() - start_time
+            if elapsed < MIN_LOGIN_TIME:
+                time.sleep(MIN_LOGIN_TIME - elapsed)
+            return {"message": "Algo correu mal com o login"}, 404
 
+        # Verifica senha
         if not user.check_password(password):
-            return {"message": "Senha inválida"}, 401
+            elapsed = time.time() - start_time
+            if elapsed < MIN_LOGIN_TIME:
+                time.sleep(MIN_LOGIN_TIME - elapsed)
+            return {"message": "Credenciais inválidas"}, 401
 
+        # Gera tokens JWT
         token = generate_token(
-        identity=user.id,
+            identity=user.id,
             expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         )
         refresh_token = generate_refresh_token(identity=user.id)
+
+        # Garante tempo mínimo
+        elapsed = time.time() - start_time
+        if elapsed < MIN_LOGIN_TIME:
+            time.sleep(MIN_LOGIN_TIME - elapsed)
 
         return {
             "message": "Login bem-sucedido",
@@ -80,6 +106,7 @@ class Login(Resource):
             "Access_token": token,
             "Refresh_token": refresh_token
         }, 200
+
     
 
 from service.user_creation import create_user

@@ -1,5 +1,8 @@
 # config.py
 
+# cada  login demora pelo menos 0.5
+MIN_LOGIN_TIME = 0.5
+
 # tempo do token de login (em minutos)
 # para testar refresh token -> 0.07
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
