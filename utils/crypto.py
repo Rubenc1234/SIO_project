@@ -17,7 +17,7 @@ def encrypt_blob_key_for_user(blob_key: bytes, org_id: str) -> bytes:
     aesgcm = AESGCM(org_key)            # AES em modo Galois/Counter (GCM
     nonce = secrets.token_bytes(12)     # evitar duplicados (se a cifra for a mesma)
     wrapped = aesgcm.encrypt(nonce, blob_key, None)
-    return nonce + wrapped              # devolve nonce + ciphertext+tag (key wrapping)
+    return nonce + wrapped              # devolve nonce + ciphertext+tag (key wrapping) -> para decifrar preciso do nonce
 
 def decrypt_blob_key_for_user(wrapped_key: bytes, org_id: str) -> bytes:
     org_key = derive_org_key(org_id)
@@ -69,7 +69,7 @@ def encrypt_with_aes_stream(input_path: str, output_path: str, key: bytes):
             #  Size = 23 → b'\x00\x00\x00\x17' -> tamanho do bloco cifrado -> armazenado em 4 bytes
             # qwertyuiop12        00 00 00 17        <23 bytes de dados cifrados>
             f_out.write(nonce)
-            f_out.write(len(encrypted).to_bytes(4, "big"))
+            f_out.write(len(encrypted).to_bytes(4, "big")) # big-endian, mais intuitivo de ler
             f_out.write(encrypted)
 
     return sha256_hash.hexdigest()  # hash do file original

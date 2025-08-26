@@ -50,13 +50,23 @@ SECRET_KEY=<chave_secret_para_jwt>
 
 5. Testes automáticos:
 
-> **Nota:** (nao esquecer de ter ambiente virtual ativo...)
+> **Nota:** (nao esquecer de ter ambiente virtual ativo...) 
+
+> **Nota:** 1o teste demora um pouco, então noutro terminal pode-se ir testando os outros testes
+
+> **Nota:** no config.py mudar o ACCESS_TOKEN_EXPIRE_MINUTES para 0.07 para o teste de expiração do token (só neste teste !!!)
+
+```bash
+python3 app.py                          # iniciar API
+```
 
 ```bash
 python3 -m testes.test_flow             # funcionalidades gerais
+python3 -m testes.test_challenge        # brute force login
+python3 -m testes.test_device_challenge # brute force device
 python3 -m testes.test_expire_token     # refresh token / expiração
-python3 -m testes.challenge             # brute force login
 ```
+
 ---
 
 # Estrutura do projeto

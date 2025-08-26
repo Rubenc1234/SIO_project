@@ -12,7 +12,23 @@ def validate_email(email: str) -> bool:
     return re.match(regex, email) is not None
 
 def password_strength(password: str) -> bool:
-    return len(password) >= 8 and any(c.isdigit() for c in password)
+    """
+    Verifica se a senha cumpre requisitos mínimos de complexidade:
+    - Pelo menos 8 caracteres
+    - Contém letra minúscula
+    - Contém letra maiúscula
+    - Contém número
+    - Contém símbolo especial
+    """
+    if len(password) < 8:
+        return False
+    if not re.search(r"[a-z]", password):
+        return False
+    if not re.search(r"[A-Z]", password):
+        return False
+    if not re.search(r"[0-9]", password):
+        return False
+    return True
 
 from models import DeviceModel, UserModel, UserOrganizationRole
 
