@@ -47,6 +47,12 @@ BLOB_MASTER_KEY=<64 caracteres hex>
 SECRET_KEY=<chave_secret_para_jwt>
 ```
 
+5. Gerar chaves para TLS (self-signed):
+
+```bash
+openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
+```
+
 
 5. Testes automáticos:
 
@@ -95,7 +101,8 @@ sio-2425-special-project-Rubenc1234/
 │   └── Org_id/             # Chaves RSA das Orgs
 └── testes/                 
     ├── helper/             
-    └── test_flow           # Script principal de testes
+    ├── test_flow           # Script principal de testes
+    └── ...                 # mais testes
 ```
 > **Nota:** A pasta `helper` contém funções que envolvem requests HTTP, como login, criação de utilizadores ou dispositivos, e retornam respostas prontas para os testes, evitando repetição de código.
 

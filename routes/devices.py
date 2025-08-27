@@ -12,7 +12,7 @@ from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identi
 from config import NONCES, NONCE_EXPIRY
 import hashlib
 from flask import request
-from utils.validators import is_device_rate_limited, validate_device_key
+from utils.validators import cleanup_nonces, is_device_rate_limited, validate_device_key
 
 device_creation_args = reqparse.RequestParser()
 device_creation_args.add_argument('device_key', type=str, required=True, help='Device key cannot be empty')
@@ -199,6 +199,7 @@ class Devices(Resource):
 # /api/device/auth/challenge
 class DeviceChallenge(Resource):
     def post(self):
+        cleanup_nonces()
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         args = parser.parse_args()
@@ -214,6 +215,7 @@ class DeviceChallenge(Resource):
 # /api/device/auth/verify
 class DeviceVerify(Resource):
     def post(self):
+        cleanup_nonces()
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         parser.add_argument("hash", type=str, required=True)

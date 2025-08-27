@@ -4,7 +4,7 @@
 MIN_LOGIN_TIME = 0.5
 
 # tempo do token de login (em minutos)
-# para testar refresh token -> 0.07
+# para testar test_expire_token substituir por -> 0.07
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 # ORg Roles
@@ -13,7 +13,7 @@ VALID_ROLES = ["admin", "editor", "viewer"]
 # Challenges:
 # Guardar nonces temporários (email -> (nonce, timestamp))
 NONCES = {}
-NONCE_EXPIRY = 120  # segundos
+NONCE_EXPIRY = 60 # segundos
 
 LOGIN_ATTEMPTS = {}  # email -> [timestamps]
 MAX_ATTEMPTS = 5

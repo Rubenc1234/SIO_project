@@ -18,7 +18,6 @@ def password_strength(password: str) -> bool:
     - Contém letra minúscula
     - Contém letra maiúscula
     - Contém número
-    - Contém símbolo especial
     """
     if len(password) < 8:
         return False
