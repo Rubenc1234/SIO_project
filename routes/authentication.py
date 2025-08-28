@@ -8,7 +8,7 @@ from models import UserModel
 from utils.validators import validate_email
 from security.jwt_utils import generate_token, generate_refresh_token
 from datetime import timedelta
-from config import ACCESS_TOKEN_EXPIRE_MINUTES, MIN_LOGIN_TIME
+from config import ACCESS_TOKEN_EXPIRE_MINUTES, BLOCKED, MIN_LOGIN_TIME
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from config import NONCES, NONCE_EXPIRY
 import hashlib
@@ -59,7 +59,13 @@ class Login(Resource):
             elapsed = time.time() - start_time
             if elapsed < MIN_LOGIN_TIME:
                 time.sleep(MIN_LOGIN_TIME - elapsed)
-            return {"message": "Muitas tentativas. Tente novamente mais tarde."}, 429
+            remaining = 0
+            if email in BLOCKED:
+                remaining = max(0, int(BLOCKED[email] - time.time()))
+            return {
+                "message": "Muitas tentativas. Tente novamente mais tarde.",
+                "blocked_seconds": remaining
+            }, 429
 
         # Pega e remove nonce (uso único)
         nonce_info = NONCES.pop(email, None)

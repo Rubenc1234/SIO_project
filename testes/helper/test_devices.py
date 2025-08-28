@@ -21,7 +21,7 @@ def test_create_device(org_id, token):
     print("Teste criação de device válido")
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        json={"device_key": "MySecretKey123"},
+        json={"device_key": "MySecretKey123_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -56,7 +56,7 @@ def test_create_device(org_id, token):
     print("Teste criação de device duplicado (deve falhar)")
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        json={"device_key": "MySecretKey123"},
+        json={"device_key": "MySecretKey123_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -98,7 +98,7 @@ def test_update_device(org_id, token, device_id):
     print("Teste atualizar device com device_key válido")
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device_id}",
-        json={"device_key": "NewSecretKey123456"},
+        json={"device_key": "NewSecretKey123456_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -118,7 +118,7 @@ def test_update_device(org_id, token, device_id):
     # Cria um segundo device com outra chave
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        json={"device_key": "AnotherSecretKey999"},
+        json={"device_key": "AnotherSecretKey999_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -129,7 +129,7 @@ def test_update_device(org_id, token, device_id):
     print("Teste atualizar device para device_key já existente (deve falhar)")
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/{device2_id}",
-        json={"device_key": "NewSecretKey123456"},  # chave já usada pelo device1
+        json={"device_key": "NewSecretKey123456_"},  # chave já usada pelo device1
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -139,7 +139,7 @@ def test_update_device(org_id, token, device_id):
     print("Teste atualizar device inexistente (deve falhar)")
     resp = requests.patch(
         f"{BASE_URL}/auth/orgs/{org_id}/devices/invalid-device-id",
-        json={"device_key": "NewSecretKey123456"},
+        json={"device_key": "NewSecretKey123456_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )

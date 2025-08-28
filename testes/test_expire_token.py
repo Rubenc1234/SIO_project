@@ -5,7 +5,7 @@ import os, shutil
 from app import app
 
 
-pwd = "Pass1234"
+pwd = "Pass1234_"
 
 if __name__ == "__main__":
 

@@ -10,7 +10,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 BASE_URL = "https://localhost:5000/api"
 DEVICE_AUTH_URL = f"{BASE_URL}/device/auth"
-pwd = "Pass1234"
+pwd = "Pass1234_"
 
 user1_id = register_user("user1D", "user1D@example.com", pwd)
 token1, refresh1 = login("user1D@example.com", pwd)
@@ -20,7 +20,7 @@ def test_create_device(org_id, token):
     print("Teste criação de device válido")
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        json={"device_key": "MySecretKey123"},
+        json={"device_key": "MySecretKey123_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
@@ -54,7 +54,7 @@ def test_create_device(org_id, token):
 
     print("\nTestando rate limiting para device criado:")
 
-    wrong_key = "WrongSecret123"
+    wrong_key = "WrongSecret123_"
 
     # Tenta 6 vezes com device_key errada (MAX_ATTEMPTS = 5)
     for i in range(6):

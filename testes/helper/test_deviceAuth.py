@@ -17,7 +17,7 @@ def test_create_device2(org_id, token):
     print("Teste criação de device válido")
     resp = requests.post(
         f"{BASE_URL}/auth/orgs/{org_id}/devices",
-        json={"device_key": "MySecretKey123V2"},
+        json={"device_key": "MySecretKey123V2_"},
         headers={"Authorization": f"Bearer {token}"},
         verify=False
     )

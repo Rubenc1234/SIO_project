@@ -15,9 +15,10 @@ VALID_ROLES = ["admin", "editor", "viewer"]
 NONCES = {}
 NONCE_EXPIRY = 60 # segundos
 
-LOGIN_ATTEMPTS = {}  # email -> [timestamps]
+LOGIN_ATTEMPTS = {}         # email -> [timestamps]
 MAX_ATTEMPTS = 5
-ATTEMPT_WINDOW = 60  # segundos
+ATTEMPT_WINDOW = 60         # segundos
+BLOCKED = {} 
 
 DEVICE_ATTEMPTS = {}        # { device_id: [(timestamp1), (timestamp2), ...] }
 DEVICE_RATE_LIMIT = 5       # número máximo de tentativas

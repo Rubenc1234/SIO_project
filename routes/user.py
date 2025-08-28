@@ -154,7 +154,7 @@ class User(Resource):
 
             if args["password"]:
                 if not password_strength(args["password"]):
-                    return {"message": "A senha deve ter pelo menos 8 caracteres e conter pelo menos 1 número."}, 400
+                    return {"message": "A senha deve ter pelo menos 8 caracteres, 1 (número, maiúscula, minúscula, caracter especial)."}, 400
                 user.set_password(args["password"])
 
             db.session.commit()

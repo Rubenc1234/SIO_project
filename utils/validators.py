@@ -18,6 +18,7 @@ def password_strength(password: str) -> bool:
     - Contém letra minúscula
     - Contém letra maiúscula
     - Contém número
+    - Contém símbolo especial
     """
     if len(password) < 8:
         return False
@@ -26,6 +27,8 @@ def password_strength(password: str) -> bool:
     if not re.search(r"[A-Z]", password):
         return False
     if not re.search(r"[0-9]", password):
+        return False
+    if not re.search(r"[\W_]", password):  # símbolos ou underscore
         return False
     return True
 
@@ -45,21 +48,29 @@ def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
         return role.role
     return None
 
-from config import DEVICE_ATTEMPTS, DEVICE_RATE_LIMIT, DEVICE_RATE_WINDOW, MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
+from config import BLOCKED, DEVICE_ATTEMPTS, DEVICE_RATE_LIMIT, DEVICE_RATE_WINDOW, MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
 
 # tentativas de login, num periodo de tempo
 def is_rate_limited(email):
-    # tempo em 's'
     now = time.time()
-    # Obtem tentativas se o email já as tiver, senao cria uma lista vazia
-    attempts = LOGIN_ATTEMPTS.get(email, [])
-    # filtra as mais recentes (60s) e Remove as antigas
-    attempts = [t for t in attempts if now - t < ATTEMPT_WINDOW]
-    # Verifica se deve bloquear
-    if len(attempts) >= MAX_ATTEMPTS:
+    
+    # verifica se ainda está bloqueado
+    if email in BLOCKED and now < BLOCKED[email]:
         return True
+    
+    attempts = LOGIN_ATTEMPTS.get(email, [])
+    # mantem apenas as tentativas recentes
+    attempts = [t for t in attempts if now - t < ATTEMPT_WINDOW]
     attempts.append(now)
     LOGIN_ATTEMPTS[email] = attempts
+    
+    # aumenta conforme o número de tentativas a mais...
+    if len(attempts) > MAX_ATTEMPTS:
+        extra_attempts = len(attempts) - MAX_ATTEMPTS + 1
+        wait_time = min(extra_attempts ** 3, 300)
+        BLOCKED[email] = now + wait_time
+        return True
+    
     return False
 
 
@@ -88,7 +99,17 @@ def cleanup_nonces():
 
 
 def validate_device_key(key):
-    return isinstance(key, str) and len(key) >= 10
+    if len(key) < 10:
+        return False
+    if not re.search(r"[a-z]", key):
+        return False
+    if not re.search(r"[A-Z]", key):
+        return False
+    if not re.search(r"[0-9]", key):
+        return False
+    if not re.search(r"[\W_]", key):
+        return False
+    return True
 
 
 # ainda nao usada...

@@ -20,7 +20,7 @@ import shutil
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-pwd = "Pass1234"
+pwd = "Pass1234_"
 
 # roles : [admin, editor, viewer]
 
@@ -185,7 +185,7 @@ if __name__ == "__main__":
     # ----------------------------
     # Device Auth
     # ----------------------------
-    device_key = "NewSecretKey123456"
+    device_key = "NewSecretKey123456_"
     #print_step("28. Testar autenticação de device")
     #device_id = test_create_device2(org1_id, token1)
     print_step("28. obter token do device")

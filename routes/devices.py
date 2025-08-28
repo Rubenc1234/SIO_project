@@ -199,7 +199,6 @@ class Devices(Resource):
 # /api/device/auth/challenge
 class DeviceChallenge(Resource):
     def post(self):
-        cleanup_nonces()
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         args = parser.parse_args()
@@ -215,7 +214,6 @@ class DeviceChallenge(Resource):
 # /api/device/auth/verify
 class DeviceVerify(Resource):
     def post(self):
-        cleanup_nonces()
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         parser.add_argument("hash", type=str, required=True)
