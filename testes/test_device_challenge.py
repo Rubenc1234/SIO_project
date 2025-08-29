@@ -37,7 +37,7 @@ def test_create_device(org_id, token):
     # ----------------------------
 
     def get_nonce(dev_id):
-        r = requests.post(f"{DEVICE_AUTH_URL}/challenge", json={"device_id": dev_id}, verify=False)
+        r = requests.post(f"{DEVICE_AUTH_URL}/challenge", json={"device_id": dev_id}, headers={"Authorization": f"Bearer {token}"}, verify=False)
         assert r.status_code == 200, f"Erro challenge: {r.status_code} {r.text}"
         return r.json()["nonce"]
 
@@ -47,6 +47,7 @@ def test_create_device(org_id, token):
         r = requests.post(
             f"{DEVICE_AUTH_URL}/verify",
             json={"device_id": dev_id, "hash": signature},
+            headers={"Authorization": f"Bearer {token}"},
             verify=False
         )
         print(f"Verify attempt: {r.status_code} {r.text}")

@@ -32,14 +32,14 @@ def test_create_device2(org_id, token):
     return device_id
 
 
-def test_device_challenge_response(device_id, device_key):
+def test_device_challenge_response(device_id, device_key, token):
     print_step("1 - Solicitar challenge (nonce) para o device")
 
     # 1. Solicita o nonce
     resp = requests.post(
         f"{BASE_URL}/device/auth/challenge",
         json={"device_id": device_id},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     print(f"Response status: {resp.status_code} - {resp.text}")
@@ -59,7 +59,7 @@ def test_device_challenge_response(device_id, device_key):
     resp_verify = requests.post(
         f"{BASE_URL}/device/auth/verify",
         json={"device_id": device_id, "hash": signature},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     print(f"Response status: {resp_verify.status_code} - {resp_verify.text}")
@@ -72,13 +72,13 @@ def test_device_challenge_response(device_id, device_key):
     return token
 
 
-def test_device_challenge_invalid(device_id, device_key):
+def test_device_challenge_invalid(device_id, device_key, token):
     print_step("Teste: enviar hash inválido deve falhar")
     # 1. Solicita nonce
     resp = requests.post(
         f"{BASE_URL}/device/auth/challenge",
         json={"device_id": device_id},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     assert resp.status_code == 200
@@ -91,20 +91,20 @@ def test_device_challenge_invalid(device_id, device_key):
     resp_verify = requests.post(
         f"{BASE_URL}/device/auth/verify",
         json={"device_id": device_id, "hash": wrong_hash},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     print(f"Response status: {resp_verify.status_code} - {resp_verify.text}")
     assert resp_verify.status_code == 403
 
 
-def test_device_challenge_expired(device_id, device_key, NONCE_EXPIRY=NONCE_EXPIRY):
+def test_device_challenge_expired(device_id, device_key, token, NONCE_EXPIRY=NONCE_EXPIRY):
     import time
     print_step("Teste: enviar hash após nonce expirar deve falhar")
     resp = requests.post(
         f"{BASE_URL}/device/auth/challenge",
         json={"device_id": device_id},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     assert resp.status_code == 200
@@ -119,7 +119,7 @@ def test_device_challenge_expired(device_id, device_key, NONCE_EXPIRY=NONCE_EXPI
     resp_verify = requests.post(
         f"{BASE_URL}/device/auth/verify",
         json={"device_id": device_id, "hash": signature},
-        headers=HEADERS,
+        headers={"Authorization": f"Bearer {token}"},
         verify=False
     )
     print(f"Response status: {resp_verify.status_code} - {resp_verify.text}")

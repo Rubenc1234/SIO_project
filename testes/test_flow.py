@@ -189,8 +189,8 @@ if __name__ == "__main__":
     #print_step("28. Testar autenticação de device")
     #device_id = test_create_device2(org1_id, token1)
     print_step("28. obter token do device")
-    device_token = test_device_challenge_response(device_id, device_key)
-    test_device_challenge_invalid(device_id, device_key)
+    device_token = test_device_challenge_response(device_id, device_key, token1)
+    test_device_challenge_invalid(device_id, device_key, token1)
     
     print_step("29. Testar download de blob com device")
     blob_bytes = download_blob(org1_id, blob_id, device_token)
@@ -199,4 +199,4 @@ if __name__ == "__main__":
     get_configset(org1_id, cs_id, device_token)
     get_configset_version(org1_id, cs_id, 2, device_token)
 
-    test_device_challenge_expired(device_id, device_key)
+    test_device_challenge_expired(device_id, device_key, token1)

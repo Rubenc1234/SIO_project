@@ -198,14 +198,24 @@ class Devices(Resource):
 
 # /api/device/auth/challenge
 class DeviceChallenge(Resource):
+    @jwt_required()
     def post(self):
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         args = parser.parse_args()
 
+        user_id = get_jwt_identity()
+        user = UserModel.query.get(user_id)
+        if not user:
+            return {"message": "User não encontrado"}, 403
+
         device = DeviceModel.query.get(args["device_id"])
         if not device:
             return {"message": "Device not found"}, 404
+        
+        org_ids = [rel.organization_id for rel in user.organization_roles]
+        if device.org_id not in org_ids:
+            return {"message": "User não pertence à mesma organização do device"}, 403
 
         nonce = uuid.uuid4().hex
         NONCES[args["device_id"]] = (nonce, time.time())
@@ -213,13 +223,16 @@ class DeviceChallenge(Resource):
 
 # /api/device/auth/verify
 class DeviceVerify(Resource):
+    @jwt_required()
     def post(self):
         parser = reqparse.RequestParser()
         parser.add_argument("device_id", type=str, required=True)
         parser.add_argument("hash", type=str, required=True)
         args = parser.parse_args()
 
-        if is_device_rate_limited(args["device_id"]):
+
+        user_id = get_jwt_identity()
+        if is_device_rate_limited(args["device_id"], user_id):
             return {"message": "Muitas tentativas. Aguarde antes de tentar novamente."}, 429
 
         if args["device_id"] not in NONCES:

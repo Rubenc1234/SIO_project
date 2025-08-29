@@ -9,3 +9,4 @@ ambiente.env
 keys
 outdated_testes
 TopPassLists/top_pass_generator.py
+attack_log.log
