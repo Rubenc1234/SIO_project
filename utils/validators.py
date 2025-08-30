@@ -48,7 +48,7 @@ def get_user_role_in_org(user_id: str, organization_id: str) -> str | None:
         return role.role
     return None
 
-from config import ATTACK_LOG, BLOCKED, DEVICE_ATTEMPTS, DEVICE_RATE_LIMIT, DEVICE_RATE_WINDOW, MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
+from config import ATTACK_LOG, BLOCKED, DEVICE_ATTEMPTS, DEVICE_BLOCKED, DEVICE_FAIL_COUNT, DEVICE_MAX_FAILS, DEVICE_RATE_LIMIT, DEVICE_RATE_WINDOW, DEVICE_TEMP_BLOCK, MAX_ATTEMPTS, ATTEMPT_WINDOW, LOGIN_ATTEMPTS, NONCES, NONCE_EXPIRY
 
 # tentativas de login, num periodo de tempo
 def is_rate_limited(email):
@@ -82,19 +82,50 @@ def is_rate_limited(email):
 
 def is_device_rate_limited(device_id, user_id):
     now = time.time()
+
+    # verifica se está bloqueado
+    if device_id in DEVICE_BLOCKED:
+        unblock_time = DEVICE_BLOCKED[device_id]
+        if unblock_time == "permanent":
+            entry = {"device_id": device_id, "user_id": user_id, "timestamp": now, "reason": "device permanently blocked"}
+            ATTACK_LOG.append(entry)
+            append_attack_log(entry)
+            return True
+        elif now < unblock_time:
+            entry = {"device_id": device_id, "user_id": user_id, "timestamp": now, "reason": "device temporarily blocked"}
+            ATTACK_LOG.append(entry)
+            append_attack_log(entry)
+            return True
+        else:
+            # bloqueio expirou
+            DEVICE_BLOCKED.pop(device_id)
+
+    # tenta obter histórico de tentativas
     attempts = DEVICE_ATTEMPTS.get(device_id, [])
 
-    # Remove tentativas antigas fora da janela
+    # remove tentativas antigas fora da janela
     attempts = [ts for ts in attempts if now - ts < DEVICE_RATE_WINDOW]
 
     if len(attempts) >= DEVICE_RATE_LIMIT:
-        DEVICE_ATTEMPTS[device_id] = attempts
-        entry = {"device_id": device_id, "user_id": user_id, "timestamp": now, "reason": f"device exceeded rate limit"}
+        DEVICE_BLOCKED[device_id] = now + DEVICE_TEMP_BLOCK
+
+        # incrementa falhas totais
+        DEVICE_FAIL_COUNT[device_id] = DEVICE_FAIL_COUNT.get(device_id, 0) + 1
+
+        entry = {"device_id": device_id, "user_id": user_id, "timestamp": now, "reason": f"device exceeded rate limit -> blocked 15min"}
         ATTACK_LOG.append(entry)
         append_attack_log(entry)
+
+        # se total passar limite -> bloqueio permanente
+        if DEVICE_FAIL_COUNT[device_id] > DEVICE_MAX_FAILS:
+            DEVICE_BLOCKED[device_id] = "permanent"
+            entry = {"device_id": device_id, "user_id": user_id, "timestamp": now, "reason": "device permanently blocked after too many fails"}
+            ATTACK_LOG.append(entry)
+            append_attack_log(entry)
         return True
 
-    # Registra a nova tentativa
+
+    # regista nova tentativa
     attempts.append(now)
     DEVICE_ATTEMPTS[device_id] = attempts
     return False

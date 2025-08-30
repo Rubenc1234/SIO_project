@@ -58,7 +58,7 @@ def test_create_device(org_id, token):
     wrong_key = "WrongSecret123_"
 
     # Tenta 6 vezes com device_key errada (MAX_ATTEMPTS = 5)
-    for i in range(6):
+    for i in range(12):
         print(f"\nTentativa {i+1} (device_key errada):")
         nonce = get_nonce(device_id)
         try_verify(device_id, wrong_key, nonce)

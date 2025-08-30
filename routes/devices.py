@@ -3,7 +3,7 @@
 from functools import wraps
 import time
 import uuid
-from flask_restful import Resource, reqparse
+from flask_restful import Resource, reqparse, abort
 from flask import jsonify
 from models import ConfigSetPermissionModel, UserModel, DeviceModel, db
 from datetime import timedelta
@@ -12,6 +12,7 @@ from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identi
 from config import NONCES, NONCE_EXPIRY
 import hashlib
 from flask import request
+from service.user_creation import is_password_pwned
 from utils.validators import cleanup_nonces, is_device_rate_limited, validate_device_key
 
 device_creation_args = reqparse.RequestParser()
@@ -105,6 +106,9 @@ class Device(Resource):
             return {"message": "Device key cannot be empty"}, 400
         if not validate_device_key(device_key):
             return {"message": "Device key inválido"}, 400
+        
+        if is_password_pwned(device_key):
+            abort(400, message="A device key escolhida é demasiado comum e não pode ser usada.")
         
         # Verifica se já existe um device com essa chave
         device_key_hash = hashlib.sha256(device_key.encode()).hexdigest()

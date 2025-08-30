@@ -23,5 +23,9 @@ BLOCKED = {}
 DEVICE_ATTEMPTS = {}        # { device_id: [(timestamp1), (timestamp2), ...] }
 DEVICE_RATE_LIMIT = 5       # número máximo de tentativas
 DEVICE_RATE_WINDOW = 60     # em segundos (ex: 5 tentativas por minuto)
+DEVICE_TEMP_BLOCK = 900     # 15 minutos de bloqueio
+DEVICE_MAX_FAILS = 50       # limite total para bloqueio permanente
+DEVICE_BLOCKED = {}         # { device_id: unblock_time or "permanent" }
+DEVICE_FAIL_COUNT = {}      # { device_id: total_fails }
 
 ATTACK_LOG = []
