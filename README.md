@@ -100,9 +100,14 @@ sio-2425-special-project-Rubenc1234/
 ├── keys/                   
 │   └── Org_id/             # Chaves RSA das Orgs
 └── testes/                 
-    ├── helper/             
-    ├── test_flow           # Script principal de testes
-    └── ...                 # mais testes
+│   ├── helper/             
+│   ├── test_flow           # Script principal de testes
+│   └── ...                 # mais testes
+└── TopPassLists/           # listas de passes comuns, nomeadas por comprimento
+    ├── pwned_8.txt
+    ├── pwned_9.txt
+    ├── pwned_10.txt
+    └── ...
 ```
 > **Nota:** A pasta `helper` contém funções que envolvem requests HTTP, como login, criação de utilizadores ou dispositivos, e retornam respostas prontas para os testes, evitando repetição de código.
 
