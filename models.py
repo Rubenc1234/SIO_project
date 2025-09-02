@@ -93,12 +93,15 @@ class GroupModel(db.Model):
 
     org_id = db.Column(db.String, db.ForeignKey("organizations.id"))
 
-    def to_dict(self):
-        return {
+    def to_dict(self, include_devices=False):
+        data = {
             "id": self.id,
             "name": self.name,
             "org_id": self.org_id
         }
+        if include_devices:
+            data["devices"] = [device.to_dict() for device in self.devices]
+        return data
     
     devices = db.relationship(
         "DeviceModel", backref="group", 

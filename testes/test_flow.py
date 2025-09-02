@@ -105,6 +105,9 @@ if __name__ == "__main__":
     new_device_id = test_create_device(org1_id, token1)
     test_add_device_to_group(org1_id, token1, group_id, new_device_id)
 
+    print_step("17.5 List groups devices")
+    test_list_groups(org1_id, token1)
+
     print_step("18. Add nonexistent device (should fail)")
     test_add_nonexistent_device(org1_id, token1, group_id)
 

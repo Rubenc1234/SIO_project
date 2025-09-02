@@ -36,7 +36,7 @@ class Group(Resource):
             return {"message": "User não pertence à organização informada"}, 403
 
         groups = GroupModel.query.filter_by(org_id=org_id).all()
-        return [group.to_dict() for group in groups], 200
+        return [group.to_dict(include_devices=True) for group in groups], 200
 
 
     # criar group
