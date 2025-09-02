@@ -161,6 +161,10 @@ class Devices(Resource):
             if not validate_device_key(new_device_key):
                 return {"message": "Device key inválido"}, 400
             
+            if is_password_pwned(new_device_key):
+                abort(400, message="A device key escolhida é demasiado comum e não pode ser usada.")
+        
+            
             new_device_key_hash = hashlib.sha256(new_device_key.encode()).hexdigest()
             existing_device = DeviceModel.query.filter_by(device_key_hash=new_device_key_hash, org_id=org_id).first()
             if existing_device and existing_device.id != device.id:

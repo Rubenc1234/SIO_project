@@ -5,7 +5,7 @@ from flask_restful import Resource, reqparse, fields, marshal_with, abort
 from models import db, UserModel, UserOrganizationRole
 from utils.validators import validate_email, password_strength
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-from service.user_creation import create_user
+from service.user_creation import create_user, is_password_pwned
 from sqlalchemy.orm import joinedload
 from flask import request
 from utils.validators import get_user_role_in_org
@@ -153,7 +153,7 @@ class User(Resource):
                 user.email = args["email"]
 
             if args["password"]:
-                if not password_strength(args["password"]):
+                if not password_strength(args["password"]) and is_password_pwned(args["password"]):
                     return {"message": "A senha deve ter pelo menos 8 caracteres, 1 (número, maiúscula, minúscula, caracter especial)."}, 400
                 user.set_password(args["password"])
 
